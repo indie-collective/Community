@@ -31,6 +31,7 @@ export default {
   'actions.more': 'Plus d’actions',
   'actions.duplicate': 'Signaler un doublon',
   'actions.delete': 'Supprimer',
+  'actions.close': 'Fermer',
   'share.share': 'Partager',
   'share.via': 'Partager via…',
   'share.copy': 'Copier le lien',

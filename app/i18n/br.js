@@ -32,6 +32,7 @@ export default {
   'actions.more': 'Muioc’h a oberoù',
   'actions.duplicate': 'Disklêriañ un doublenn',
   'actions.delete': 'Dilemel',
+  'actions.close': 'Serriñ',
   'share.share': 'Rannañ',
   'share.via': 'Rannañ dre…',
   'share.copy': 'Eilañ al liamm',
