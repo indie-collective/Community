@@ -2,7 +2,7 @@
   "type": "module",
   "scripts": {
     "build": "react-router build",
-    "dev": "react-router dev -p 5000",
+    "dev": "react-router dev --port 5173 --strictPort",
     "typecheck": "react-router typegen && tsc",
     "typegen": "react-router typegen",
     "lint": "eslint .",

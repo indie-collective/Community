@@ -22,8 +22,8 @@ describe('clientMetadata', () => {
   });
 
   it('is a loopback client locally, redirecting to 127.0.0.1', () => {
-    const { client_id, redirect_uris } = clientMetadata('http://localhost:5000');
-    expect(redirect_uris).toEqual(['http://127.0.0.1:5000/auth/bluesky/callback']);
+    const { client_id, redirect_uris } = clientMetadata('http://localhost:5173');
+    expect(redirect_uris).toEqual(['http://127.0.0.1:5173/auth/bluesky/callback']);
     const url = new URL(client_id);
     expect(url.origin).toBe('http://localhost');
     expect(url.searchParams.get('redirect_uri')).toBe(redirect_uris[0]);
