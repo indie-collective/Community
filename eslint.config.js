@@ -17,6 +17,9 @@ export default [
       'test-results',
       '.react-router',
       '.wrangler',
+      // Other checkouts of this repo (Claude Code worktrees), each with its own
+      // node_modules: linting them ran ESLint out of memory.
+      '.claude/worktrees',
     ],
   },
   importX.flatConfigs.recommended,
