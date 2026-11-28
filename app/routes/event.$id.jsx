@@ -79,6 +79,7 @@ import Empty from '../components/Empty';
 import { pageRecordId } from '../utils/pageRecord.server';
 import { eventPath, venuePath } from '../utils/slug';
 import { useLanguage } from '../i18n';
+import DialogClose from '../components/DialogClose';
 
 export const loader = async ({ request, params }) => {
   // By slug, an old slug or UUID; those redirect to the slug (#209).
@@ -575,7 +576,7 @@ const Event = () => {
                 <Dialog.Content action={`./delete`} method="post" asChild>
                   <Form>
                     <Dialog.Header>Delete Event</Dialog.Header>
-                    <Dialog.CloseTrigger />
+                    <DialogClose />
                     <Dialog.Body>
                       <Text>Do you really want to delete {name}?</Text>
                     </Dialog.Body>

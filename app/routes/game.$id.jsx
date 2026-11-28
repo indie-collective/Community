@@ -48,6 +48,7 @@ import Empty from '../components/Empty';
 import GameTimeline from '../components/GameTimeline';
 import { pageRecordId } from '../utils/pageRecord.server';
 import { gamePath } from '../utils/slug';
+import DialogClose from '../components/DialogClose';
 
 export const loader = async ({ request, params, context }) => {
   // By slug, an old slug or UUID; those redirect to the slug (#209).
@@ -347,7 +348,7 @@ const Game = () => {
                 >
                   <Form>
                     <Dialog.Header>Delete Game</Dialog.Header>
-                    <Dialog.CloseTrigger />
+                    <DialogClose />
                     <Dialog.Body>
                       <Text>Do you really want to delete {name}?</Text>
                     </Dialog.Body>

@@ -45,6 +45,11 @@ test('Mastodon asks for the server once, then remembers it', async ({ page }) =>
   await page.getByRole('button', { name: 'Share' }).click();
   await page.getByRole('menuitem', { name: 'Mastodon', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Share to Mastodon' });
+  // Dialogs have a visible ✕ (their close trigger rendered nothing before).
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: 'Share' }).click();
+  await page.getByRole('menuitem', { name: 'Mastodon', exact: true }).click();
   await dialog.getByLabel('Your Mastodon server').fill('https://piaille.fr/');
   await dialog.getByRole('button', { name: 'Share' }).click();
   await expect(dialog).toBeHidden();

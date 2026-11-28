@@ -4,6 +4,7 @@ import { LuCamera, LuMessageSquareWarning } from 'react-icons/lu';
 import { useFetcher, useRouteLoaderData } from 'react-router';
 
 import Link from './Link';
+import DialogClose from './DialogClose';
 
 // Marks the widget's own parts (its button, the dialog and its backdrop),
 // which the screenshot leaves out.
@@ -93,7 +94,7 @@ const FeedbackWidget = () => {
               <Dialog.Header>
                 <Dialog.Title>Report a bug or suggest a feature</Dialog.Title>
               </Dialog.Header>
-              <Dialog.CloseTrigger />
+              <DialogClose />
               <Dialog.Body pb={6}>
                 {!currentUser ? (
                   <Text>

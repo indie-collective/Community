@@ -32,6 +32,7 @@ export default {
   'actions.more': 'More actions',
   'actions.duplicate': 'Report a duplicate',
   'actions.delete': 'Delete',
+  'actions.close': 'Close',
   'share.share': 'Share',
   'share.via': 'Share via…',
   'share.copy': 'Copy link',

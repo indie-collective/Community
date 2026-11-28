@@ -5,6 +5,7 @@ import { useFetcher } from 'react-router';
 import Link from './Link';
 import { toaster } from './ui/toaster';
 import useDebounce from '../hooks/useDebounce';
+import DialogClose from './DialogClose';
 
 const LABELS = { game: 'game', organization: 'studio or association', event: 'event' };
 
@@ -80,7 +81,7 @@ export const ReportDuplicate = ({ kind, id, isOpen, onClose }) => {
             <Dialog.Header>
               <Dialog.Title>Report a duplicate</Dialog.Title>
             </Dialog.Header>
-            <Dialog.CloseTrigger />
+            <DialogClose />
             <Dialog.Body>
               <Text mb={3}>Which {LABELS[kind]} is this the same as?</Text>
               <Input

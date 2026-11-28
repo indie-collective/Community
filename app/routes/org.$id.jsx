@@ -52,6 +52,7 @@ import Empty, { EmptyAction } from '../components/Empty';
 import { FaBluesky } from 'react-icons/fa6';
 import { pageRecordId } from '../utils/pageRecord.server';
 import { orgPath } from '../utils/slug';
+import DialogClose from '../components/DialogClose';
 
 export const loader = async ({ request, params }) => {
   // By slug, an old slug or UUID; those redirect to the slug (#209).
@@ -317,7 +318,7 @@ const Org = () => {
                 <Dialog.Content action={`./delete`} method="post" asChild>
                   <Form>
                     <Dialog.Header>Delete Organisation</Dialog.Header>
-                    <Dialog.CloseTrigger />
+                    <DialogClose />
                     <Dialog.Body>
                       <Text>Do you really want to delete {name}?</Text>
                     </Dialog.Body>

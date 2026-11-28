@@ -21,6 +21,7 @@ import { useRouteLoaderData } from 'react-router';
 import { toaster } from './ui/toaster';
 import { serverHost, shareLinks } from '../utils/share';
 import { useT } from '../i18n';
+import DialogClose from './DialogClose';
 
 const MASTODON_INSTANCE = 'mastodon-instance';
 
@@ -176,7 +177,7 @@ const ShareMenu = ({ title, path }) => {
                 <Dialog.Header>
                   <Dialog.Title>{t('share.mastodonTitle')}</Dialog.Title>
                 </Dialog.Header>
-                <Dialog.CloseTrigger />
+                <DialogClose />
                 <Dialog.Body>
                   <Field.Root required>
                     <Field.Label>{t('share.mastodonServer')}</Field.Label>
