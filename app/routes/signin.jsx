@@ -94,6 +94,10 @@ const SignIn = () => {
   const actionData = useActionData();
   const loaderData = useLoaderData();
   const [searchParams] = useSearchParams();
+  // Posts back here, keeping `prev`. Spelled out from the parsed query (#406): left
+  // implicit, the server re-encodes it ('prev=%2F') but the browser keeps the URL as
+  // written ('prev=/'), and the attributes don't match when the page hydrates.
+  const action = searchParams.size ? `/signin?${searchParams}` : '/signin';
 
   return (
     <Box maxW="480px" mx="auto" px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
@@ -108,7 +112,7 @@ const SignIn = () => {
           {actionData?.blueskyError ?? searchParams.get('error')}
         </Alert.Root>
       )}
-      <Form method="post" replace>
+      <Form method="post" action={action} replace>
         <input type="hidden" name="intent" value="bluesky" />
         <Stack gap={2} mt={5} mb={3}>
           <Field.Root>
@@ -156,7 +160,7 @@ const SignIn = () => {
             </Alert.Root>
           )}
 
-          <SigninForm loading={navigation.state === 'submitting'} />
+          <SigninForm action={action} loading={navigation.state === 'submitting'} />
         </Stack>
       )}
     </Box>
