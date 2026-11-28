@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { shareLinks } from './share';
+import { serverHost, shareLinks } from './share';
 
 describe('shareLinks', () => {
   const links = shareLinks({ url: 'https://community.indieco.xyz/game/héros-&-co', text: 'Héros & Co on Indie Collective' });
@@ -20,5 +20,14 @@ describe('shareLinks', () => {
       expect(url).toBe('https://community.indieco.xyz/game/héros-&-co');
     }
     expect(new URL(links.x).searchParams.get('text')).toBe('Héros & Co on Indie Collective');
+  });
+});
+
+describe('serverHost', () => {
+  it('keeps only the server from what people type', () => {
+    for (const typed of ['piaille.fr', ' https://Piaille.fr/ ', 'http://piaille.fr/@me', '@me@piaille.fr', 'me@piaille.fr']) {
+      expect(serverHost(typed), typed).toBe('piaille.fr');
+    }
+    expect(serverHost('  ')).toBe('');
   });
 });

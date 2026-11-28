@@ -29,6 +29,7 @@ for (const list of ['/games', '/events', '/studios']) {
   });
 }
 
+// #408: in a dialog, not the browser's prompt; asked once, then shared to straight away.
 test('Mastodon asks for the server once, then remembers it', async ({ page }) => {
   await page.goto('/games');
   await page.locator('main a[href^="/game/"]').first().click();
@@ -37,17 +38,30 @@ test('Mastodon asks for the server once, then remembers it', async ({ page }) =>
     window.opened = [];
     window.open = (href) => window.opened.push(href);
   });
-  let asked = 0;
-  page.on('dialog', async (dialog) => {
-    asked += 1;
-    expect(dialog.defaultValue()).toBe(asked === 1 ? '' : 'piaille.fr');
-    await dialog.accept('https://piaille.fr/');
+  page.on('dialog', () => {
+    throw new Error('The browser prompt is back');
   });
-  for (let i = 0; i < 2; i += 1) {
-    await page.getByRole('button', { name: 'Share' }).click();
-    await page.getByRole('menuitem', { name: 'Mastodon' }).click();
-  }
+
+  await page.getByRole('button', { name: 'Share' }).click();
+  await page.getByRole('menuitem', { name: 'Mastodon', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Share to Mastodon' });
+  await dialog.getByLabel('Your Mastodon server').fill('https://piaille.fr/');
+  await dialog.getByRole('button', { name: 'Share' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'Share' }).click();
+  await page.getByRole('menuitem', { name: 'Mastodon', exact: true }).click();
+  await expect(dialog).toBeHidden();
+
   const opened = await page.evaluate(() => window.opened);
   expect(opened).toHaveLength(2);
   for (const href of opened) expect(href).toMatch(/^https:\/\/piaille\.fr\/share\?text=/);
+
+  // And it can be changed.
+  await page.getByRole('button', { name: 'Share' }).click();
+  await page.getByRole('menuitem', { name: /Mastodon server: piaille\.fr/ }).click();
+  await expect(dialog.getByLabel('Your Mastodon server')).toHaveValue('piaille.fr');
+  await dialog.getByLabel('Your Mastodon server').fill('@me@mastodon.social');
+  await dialog.getByRole('button', { name: 'Share' }).click();
+  expect((await page.evaluate(() => window.opened))[2]).toMatch(/^https:\/\/mastodon\.social\/share\?text=/);
 });
