@@ -12,10 +12,12 @@ const validationSchema = yup.object().shape({
 });
 
 const propTypes = {
+  /** Where it posts: the current page when not given. */
+  action: PropTypes.string,
   loading: PropTypes.bool.isRequired,
 };
 
-const SigninForm = ({ loading }) => {
+const SigninForm = ({ action, loading }) => {
   const submit = useSubmit();
   const {
     handleSubmit,
@@ -28,6 +30,7 @@ const SigninForm = ({ loading }) => {
   return (
     <Form
       method="post"
+      action={action}
       onSubmit={handleSubmit((values, event) => {
         submit(event.nativeEvent.submitter || event.currentTarget, {
           method: 'post',
