@@ -59,9 +59,7 @@ const OrgMarker = React.memo(function OrgMarker({
         placeItems="center"
         cursor="pointer"
         transform={highlighted ? 'scale(1.5)' : undefined}
-        zIndex={highlighted ? 2 : 1}
-        position="relative"
-        _hover={{ zIndex: 2, transform: 'scale(1.5)' }}
+        _hover={{ transform: 'scale(1.5)' }}
         onClick={onClick}
       >
         {/* Its logo when it has one, else its mark. */}
@@ -390,15 +388,18 @@ const Places = () => {
   }, [focus]);
 
   useEffect(() => {
-    if (!window) return;
-
-    // hack, prevent Chrome's pull-to-refresh on mobile
-    // it doesn't work just on this page's container
+    // Stops Chrome's pull-to-refresh on mobile, which can't be stopped on the
+    // page's container alone; put back when leaving the page (#407).
+    const { overscrollBehaviorY } = document.body.style;
     document.body.style.overscrollBehaviorY = 'contain';
 
     let vh = window.innerHeight * 0.01;
     document.documentElement.style.setProperty('--vh', `${vh}px`);
-  }, [typeof window]);
+
+    return () => {
+      document.body.style.overscrollBehaviorY = overscrollBehaviorY;
+    };
+  }, []);
 
   const handleOrgCardEnter = useCallback(
     (org) => setHighlightedOrg(org.id),
@@ -449,11 +450,13 @@ const Places = () => {
 
   const orgsMarkers = useMemo(() => {
     return shownOrgs.map((org) => (
-      // todo: bring back z index 2
+      // Each Overlay is its own stacking context (it's moved with a transform), so
+      // the highlighted marker is raised here, not inside it (#407).
       <Overlay
         key={org.id}
         anchor={[org.location.latitude, org.location.longitude]}
         offset={[14, 14]}
+        style={org.id === highlightedOrg ? { zIndex: 2 } : undefined}
       >
         <OrgMarker
           name={org.name}
@@ -541,6 +544,8 @@ const Places = () => {
             borderColor="ink"
             // Old paper in daylight; the dark map stays as it is.
             css={{
+              // A hovered marker over its neighbours (see orgsMarkers).
+              '& .pigeon-click-block:hover': { zIndex: 3 },
               _light: {
                 '& .pigeon-tiles-box img[src^="https://tile.openstreetmap.org/"]':
                   {
