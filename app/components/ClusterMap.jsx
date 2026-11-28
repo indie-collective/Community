@@ -7,65 +7,50 @@ import Supercluster from 'supercluster';
 
 import ClusterMarker from './ClusterMarker';
 
+// Markers are the children with an `anchor`; the rest (ZoomControl…) are map controls,
+// passed through as they are (#407).
+const isMarker = (child) => Array.isArray(child.props?.anchor);
+
+// The index only changes with the markers' keys and places, not their props (#407):
+// the children are a new array on every render, so comparing them made the memo miss
+// and reloaded every point on each pan, zoom or highlight.
+const samePlaces = ([markers], [previous]) =>
+  markers.length === previous.length &&
+  markers.every(
+    ({ key, props: { anchor } }, i) =>
+      key === previous[i].key &&
+      anchor[0] === previous[i].props.anchor[0] &&
+      anchor[1] === previous[i].props.anchor[1]
+  );
+
 export default class ClusterMap extends Component {
-  rebuildData = memoize((elements) => {
-    const pointsMap = this.generatePointsMap(elements);
-    const index = this.loadPoints(pointsMap);
-    return {
-      pointsMap,
-      index,
-    };
-  });
-
-  generatePointsMap(elements) {
-    let pointsMap = {};
-
-    elements.forEach((child) => {
-      const { key, props } = child;
-
-      // TODO: name is different when built, cannot filter out UI elements
-      // if (type.name !== 'Overlay') return;
-
-      if (!key) {
-        console.warn('Markers must have a key property', child);
-        return;
-      }
-      if (!props.anchor) {
-        console.warn('Markers must have an anchor property', child);
-        return;
-      }
-
-      pointsMap[key] = {
-        vNode: child,
-        geometry: {
-          // pigeon maps is [lat, lng] but supercluster needs [lng, lat]
-          coordinates: [props.anchor[1], props.anchor[0]],
-        },
-        id: key,
-      };
-    });
-
-    return pointsMap;
-  }
-
-  loadPoints(pointsMap) {
+  buildIndex = memoize((markers) => {
     const index = new Supercluster({
       radius: this.props.clusterMarkerRadius || 40,
       maxZoom: this.props.maxZoom || 16,
     });
-
-    index.load(Object.keys(pointsMap).map((id) => pointsMap[id]));
+    index.load(
+      markers.map(({ key, props: { anchor } }) => ({
+        type: 'Feature',
+        id: key,
+        properties: {},
+        // pigeon maps is [lat, lng] but supercluster needs [lng, lat]
+        geometry: { type: 'Point', coordinates: [anchor[1], anchor[0]] },
+      }))
+    );
     return index;
-  }
+  }, samePlaces);
 
   render() {
     const { bounds, zoom, children, ...props } = this.props;
     const { ne, sw } = bounds || { ne: [0, 0], sw: [0, 0] };
     const [southLat, westLng, northLat, eastLng] = [sw[0], sw[1], ne[0], ne[1]];
 
-    const { index, pointsMap } = this.rebuildData(
-      React.Children.toArray(children)
-    );
+    const elements = React.Children.toArray(children);
+    const markers = elements.filter(isMarker);
+    const index = this.buildIndex(markers);
+    // The current elements, so markers show their latest props (highlighted…).
+    const byKey = new Map(markers.map((marker) => [marker.key, marker]));
 
     const markersAndClusters =
       index &&
@@ -99,15 +84,13 @@ export default class ClusterMap extends Component {
           );
         }
 
-        return pointsMap[markerOrCluster.id].vNode;
+        return byKey.get(markerOrCluster.id);
       }
     );
 
     return (
       <TileMap zoom={zoom} {...props}>
-        {React.Children.toArray(children).filter(
-          (child) => !child.key || !child.props.anchor
-        )}
+        {elements.filter((child) => !isMarker(child))}
         {displayElements}
       </TileMap>
     );
