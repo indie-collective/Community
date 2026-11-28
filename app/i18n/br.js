@@ -36,6 +36,12 @@ export default {
   'share.via': 'Rannañ dre…',
   'share.copy': 'Eilañ al liamm',
   'share.copied': 'Liamm eilet',
+  // In English until a Breton speaker translates them (#408).
+  'share.copyFailed': 'Couldn’t copy the link',
+  'share.mastodonTitle': 'Share to Mastodon',
+  'share.mastodonServer': 'Your Mastodon server',
+  'share.mastodonHint': 'For example mastodon.social. It’s remembered on this device.',
+  'share.mastodonChange': 'Mastodon server: {server} (change)',
   'follow.follow': 'Heuliañ',
   'follow.following': 'O heuliañ',
   'calendar.add': 'Ouzhpennañ d’an deiziadur',

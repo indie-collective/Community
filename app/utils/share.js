@@ -11,3 +11,15 @@ export const shareLinks = ({ url, text }) => ({
   facebook: `https://www.facebook.com/sharer/sharer.php?u=${q(url)}`,
   x: `https://x.com/intent/post?text=${q(text)}&url=${q(url)}`,
 });
+
+/**
+ * A Mastodon server's host from what people type (#408): 'https://piaille.fr/',
+ * 'piaille.fr' and the handle '@me@piaille.fr' are all 'piaille.fr'.
+ */
+export const serverHost = (typed) =>
+  typed
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/^@?[^@]*@/, '')
+    .toLowerCase();
