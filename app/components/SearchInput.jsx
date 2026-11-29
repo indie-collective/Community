@@ -14,11 +14,11 @@ import { useDebouncedCallback } from 'use-debounce';
 import { useT } from '../i18n';
 
 const KIND_LABELS = {
-  game: 'Game',
-  studio: 'Studio',
-  association: 'Association',
-  event: 'Event',
-  venue: 'Venue',
+  game: 'game.kind',
+  studio: 'orgType.studio',
+  association: 'orgType.association',
+  event: 'event.kind',
+  venue: 'venue.kind',
 };
 
 // The last item: every result, on the search page.
@@ -167,7 +167,7 @@ const SearchInput = () => {
                       justifyContent="flex-start"
                     >
                       <LuSearch />
-                      See all results for “{item.name}”
+                      {t('search.allResultsFor', { q: item.name })}
                     </Combobox.Item>
                   ) : (
                     <Combobox.Item item={item} key={item.href} gap={3}>
@@ -196,7 +196,7 @@ const SearchInput = () => {
                           {item.name}
                         </Text>
                         <Text fontSize="xs" color="muted" flexShrink={0}>
-                          {KIND_LABELS[item.kind]}
+                          {t(KIND_LABELS[item.kind])}
                         </Text>
                       </HStack>
                     </Combobox.Item>

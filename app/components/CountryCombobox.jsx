@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { Combobox, Portal, useFilter, useListCollection } from '@chakra-ui/react';
 
-import countryNames from '../assets/countries.json';
+import { countryName, useLanguage, useT } from '../i18n';
 
 function getFlagEmoji(countryCode) {
   const codePoints = countryCode
@@ -19,13 +19,15 @@ function getFlagEmoji(countryCode) {
  */
 const CountryCombobox = ({ countries, name = 'country', defaultValue, onChange }) => {
   const inputRef = useRef();
+  const t = useT();
+  const language = useLanguage();
   const items = useMemo(
     () =>
       countries.map(({ country_code, _count }) => ({
         value: country_code,
-        label: `${getFlagEmoji(country_code)} ${countryNames[country_code] || country_code} (${_count})`,
+        label: `${getFlagEmoji(country_code)} ${countryName(language, country_code) || country_code} (${_count})`,
       })),
-    [countries]
+    [countries, language]
   );
 
   const { contains } = useFilter({ sensitivity: 'base' });
@@ -47,11 +49,11 @@ const CountryCombobox = ({ countries, name = 'country', defaultValue, onChange }
       size="sm"
       width="240px"
     >
-      <Combobox.Label srOnly>Country</Combobox.Label>
+      <Combobox.Label srOnly>{t('country.kind')}</Combobox.Label>
       <Combobox.Control>
-        <Combobox.Input placeholder="All countries" borderRadius="control" />
+        <Combobox.Input placeholder={t('atlas.allCountries')} borderRadius="control" />
         <Combobox.IndicatorGroup>
-          <Combobox.ClearTrigger aria-label="Clear country" />
+          <Combobox.ClearTrigger aria-label={t('filters.clearCountry')} />
           <Combobox.Trigger />
         </Combobox.IndicatorGroup>
       </Combobox.Control>
@@ -59,7 +61,7 @@ const CountryCombobox = ({ countries, name = 'country', defaultValue, onChange }
       <Portal>
         <Combobox.Positioner>
           <Combobox.Content>
-            <Combobox.Empty>No country found</Combobox.Empty>
+            <Combobox.Empty>{t('filters.noCountry')}</Combobox.Empty>
             {collection.items.map((item) => (
               <Combobox.Item item={item} key={item.value}>
                 {item.label}

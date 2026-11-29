@@ -16,6 +16,7 @@ import {
 import Link from './Link';
 
 import { CONTINENTS } from '../utils/countryTable';
+import { countryName, formatNumber, useLanguage, useT } from '../i18n';
 
 // The countries as a periodic table (#258): each country a tile, its code
 // as the symbol, its rank by scene size as the number, its studios,
@@ -26,6 +27,7 @@ import { CONTINENTS } from '../utils/countryTable';
 const KNOWN = new Set(CONTINENTS.map(([code]) => code));
 const tint = (continent) => `continent.${KNOWN.has(continent) ? continent : 'AN'}`;
 
+// Each count, with its icon and the search's kind (`search.count.<kind>`).
 const STATS = [
   ['studios', LuBuilding2, 'studio'],
   ['associations', LuUsers, 'association'],
@@ -33,14 +35,15 @@ const STATS = [
   ['events', LuCalendarDays, 'event'],
 ];
 
-const plural = (n, one) =>
-  `${n.toLocaleString('en')} ${one}${n === 1 ? '' : 's'}`;
 // Starting with the code the tile shows, so the link's name includes its
 // visible text (#350, WCAG 2.5.3).
-const describe = (country) =>
-  `${country.code}, ${country.name}: ${STATS.map(([key, , one]) => plural(country[key], one)).join(', ')}`;
+const describe = (country, name, t) =>
+  `${country.code}, ${name}: ${STATS.map(([key, , kind]) => t(`search.count.${kind}`, { count: country[key] })).join(', ')}`;
 
 const Tile = ({ country }) => {
+  const t = useT();
+  const language = useLanguage();
+  const name = countryName(language, country.code) ?? country.name;
   return (
     <LinkBox
       as="li"
@@ -67,15 +70,15 @@ const Tile = ({ country }) => {
         lineHeight="1"
         aria-hidden
       >
-        <span title="Rank by studios and associations">{country.rank}</span>
-        <span title="Studios and associations">
+        <span title={t('countries.rank')}>{country.rank}</span>
+        <span title={t('countries.orgs')}>
           {country.studios + country.associations}
         </span>
       </Flex>
       <LinkOverlay asChild>
         <Link
           to={`/country/${country.code.toLowerCase()}`}
-          aria-label={describe(country)}
+          aria-label={describe(country, name, t)}
         >
           <Text
             fontSize="2xl"
@@ -88,7 +91,7 @@ const Tile = ({ country }) => {
         </Link>
       </LinkOverlay>
       <Text fontSize="xs" lineClamp={1} lineHeight="1.2" aria-hidden>
-        {country.name}
+        {name}
       </Text>
       <Grid
         templateColumns="repeat(2, 1fr)"
@@ -106,7 +109,7 @@ const Tile = ({ country }) => {
             opacity={country[key] ? 1 : 0.35}
           >
             <Icon as={icon} boxSize="10px" />
-            {country[key].toLocaleString('en')}
+            {formatNumber(language, country[key])}
           </Flex>
         ))}
       </Grid>
@@ -114,7 +117,9 @@ const Tile = ({ country }) => {
   );
 };
 
-const CountriesTable = ({ countries }) => (
+const CountriesTable = ({ countries }) => {
+  const t = useT();
+  return (
   <Box>
     <Flex
       gap={4}
@@ -127,7 +132,7 @@ const CountriesTable = ({ countries }) => (
     >
       {CONTINENTS.filter(([code]) =>
         countries.some((c) => c.continent === code)
-      ).map(([code, name]) => (
+      ).map(([code]) => (
         <Flex key={code} align="center" gap={1}>
           <Box
             w="14px"
@@ -137,13 +142,13 @@ const CountriesTable = ({ countries }) => (
             bg={tint(code)}
             borderColor="rule"
           />
-          {name}
+          {t(`continent.${code}`)}
         </Flex>
       ))}
       <Flex gap={3} ml={{ md: 'auto' }} wrap="wrap">
         {STATS.map(([key, icon]) => (
           <Flex key={key} align="center" gap={1}>
-            <Icon as={icon} boxSize="12px" /> {key}
+            <Icon as={icon} boxSize="12px" /> {t(`countries.stat.${key}`)}
           </Flex>
         ))}
       </Flex>
@@ -159,6 +164,7 @@ const CountriesTable = ({ countries }) => (
       ))}
     </Grid>
   </Box>
-);
+  );
+};
 
 export default CountriesTable;

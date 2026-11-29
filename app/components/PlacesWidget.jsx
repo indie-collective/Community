@@ -4,12 +4,15 @@ import Link from './Link';
 import { Overlay } from 'pigeon-maps';
 import AtlasMark from './AtlasMark';
 import TileMap from './TileMap';
+import { useT } from '../i18n';
 
 /**
  * The homepage's atlas spread: the map in the brand's deep
  * green, a coral pin for every place, and the count over it.
  */
-const PlacesWidget = ({ placesCount, placesPoints }) => (
+const PlacesWidget = ({ placesCount, placesPoints }) => {
+  const t = useT();
+  return (
   <Box
     position="relative"
     overflow="hidden"
@@ -78,7 +81,7 @@ const PlacesWidget = ({ placesCount, placesPoints }) => (
           lineHeight="1"
           fontVariantNumeric="tabular-nums"
         >
-          {placesCount.toLocaleString('en')} places
+          {t('home.places', { count: placesCount })}
         </Heading>
       </Box>
       <Button
@@ -92,12 +95,13 @@ const PlacesWidget = ({ placesCount, placesPoints }) => (
         asChild
       >
         <Link to="/places">
-          Open the atlas
+          {t('home.openAtlas')}
           <LuChevronRight />
         </Link>
       </Button>
     </Flex>
   </Box>
 );
+};
 
 export default PlacesWidget;

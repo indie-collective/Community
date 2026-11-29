@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from './Link';
 
 import { areasOf, layoutCallouts } from '../utils/countryAreas';
+import { useT } from '../i18n';
 
 // Where a country's scene is (#258): its map at the centre, every city a
 // small dot, and its main areas called out with labels in the margins and
@@ -21,17 +22,15 @@ const AREAS = 7;
 const NARROW = '(max-width: 640px)';
 
 const css = (token) => `var(--chakra-colors-${token.replace('.', '-')})`;
-const plural = (n, one, many = `${one}s`) =>
-  `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
-const splitText = ({ studios, associations }) =>
+const splitText = ({ studios, associations }, t) =>
   [
-    studios && plural(studios, 'studio'),
-    associations && plural(associations, 'association'),
+    studios && t('search.count.studio', { count: studios }),
+    associations && t('search.count.association', { count: associations }),
   ]
     .filter(Boolean)
     .join(', ');
-const areaName = (area) =>
-  area.cities.length > 1 ? `${area.name} area` : area.name;
+const areaName = (area, t) =>
+  area.cities.length > 1 ? t('countryMap.area', { name: area.name }) : area.name;
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(false);
@@ -87,6 +86,7 @@ const Callout = ({
   onFocus,
   onChoose,
 }) => {
+  const t = useT();
   const [x0, , w] = mapBox;
   const left = side === 'left';
   const textX = left ? x0 - fs * 0.6 : x0 + w + fs * 0.6;
@@ -145,7 +145,7 @@ const Callout = ({
         fontSize={fs * 0.85}
         fill={css('fg.muted')}
       >
-        {splitText(area)}
+        {splitText(area, t)}
       </text>
       {/* Studios (green) and associations (lilac), as on the city list and the atlas. */}
       <rect
@@ -177,6 +177,7 @@ const MapDrawing = ({
   onChoose,
   narrow,
 }) => {
+  const t = useT();
   const [x0, y0, w, h] = drawing.viewBox;
   const columnWidth = narrow ? 0 : w * 0.5;
   const fs = h * (narrow ? 0.045 : 0.044);
@@ -210,7 +211,7 @@ const MapDrawing = ({
         h + 2 * fs,
       ].join(' ')}
       role="group"
-      aria-label="Map of the main areas for indie games"
+      aria-label={t('countryMap.label')}
       style={{
         width: '100%',
         height: 'auto',
@@ -317,6 +318,7 @@ const MapDrawing = ({
 };
 
 const AreaDetails = ({ area, code, onClose }) => {
+  const t = useT();
   const ref = useRef(null);
   // It opens below the map, possibly out of sight: bring it into view.
   useEffect(() => {
@@ -334,10 +336,10 @@ const AreaDetails = ({ area, code, onClose }) => {
     >
       <Flex justify="space-between" align="baseline" gap={3}>
         <Heading as="h4" size="md">
-          {areaName(area)}
+          {areaName(area, t)}
           <Text as="span" fontWeight="normal" color="muted" fontSize="md">
             {' '}
-            · {splitText(area)}
+            · {splitText(area, t)}
           </Text>
         </Heading>
         <ChakraLink
@@ -346,7 +348,7 @@ const AreaDetails = ({ area, code, onClose }) => {
           color="muted"
           onClick={onClose}
         >
-          Close
+          {t('actions.close')}
         </ChakraLink>
       </Flex>
       <Stack as="ul" listStyle="none" mt={3} gap={1} fontSize="sm">
@@ -366,7 +368,7 @@ const AreaDetails = ({ area, code, onClose }) => {
                   <Link
                     to={`/studios?country=${code}&city=${encodeURIComponent(city.name)}`}
                   >
-                    {plural(city.studios, 'studio')}
+                    {t('search.count.studio', { count: city.studios })}
                   </Link>
                 </ChakraLink>
               )}
@@ -375,7 +377,7 @@ const AreaDetails = ({ area, code, onClose }) => {
                   <Link
                     to={`/associations?country=${code}&city=${encodeURIComponent(city.name)}`}
                   >
-                    {plural(city.associations, 'association')}
+                    {t('search.count.association', { count: city.associations })}
                   </Link>
                 </ChakraLink>
               )}
@@ -389,6 +391,7 @@ const AreaDetails = ({ area, code, onClose }) => {
 
 /** Null when the country has no map or no city with coordinates. */
 const CountryMap = ({ code, name, cities }) => {
+  const t = useT();
   const narrow = useNarrow();
   const areas = useMemo(() => areasOf(cities).slice(0, AREAS), [cities]);
   const { drawing, failed } = useDrawing(code, cities, areas);
@@ -425,10 +428,10 @@ const CountryMap = ({ code, name, cities }) => {
                 aria-pressed={chosen === i}
               >
                 <Text fontWeight="semibold">
-                  {i + 1}. {areaName(area)}
+                  {i + 1}. {areaName(area, t)}
                 </Text>
                 <Text fontSize="sm" color="muted">
-                  {splitText(area)}
+                  {splitText(area, t)}
                 </Text>
               </Box>
             </li>
@@ -437,11 +440,13 @@ const CountryMap = ({ code, name, cities }) => {
       )}
       <Flex justify="space-between" gap={3} wrap="wrap" mt={2} fontSize="sm">
         <Text color="muted">
-          The {plural(areas.length, 'biggest area', 'biggest areas')} of{' '}
-          {plural(cities.length, 'city', 'cities')}. Choose one for its cities.
+          {t('countryMap.biggest', {
+            areas: t('countryMap.areas', { count: areas.length }),
+            cities: t('country.cities', { count: cities.length }),
+          })}
         </Text>
         <ChakraLink asChild textDecoration="underline">
-          <Link to={`/places?country=${code}`}>Explore {name} on the map</Link>
+          <Link to={`/places?country=${code}`}>{t('countryMap.explore', { name })}</Link>
         </ChakraLink>
       </Flex>
       {chosen != null && (

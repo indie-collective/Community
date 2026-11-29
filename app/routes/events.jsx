@@ -14,8 +14,7 @@ import { monthGridInstants, monthOf, parseMonth } from '../utils/eventCalendar';
 import Empty, { EmptyAction } from '../components/Empty';
 import { pageMeta } from '../utils/meta';
 import { Page, PageHeader, Section } from '../components/Page';
-import countryNames from '../assets/countries.json';
-import { useT } from '../i18n';
+import { countryName, metaT, useLanguage, useT } from '../i18n';
 
 export const loader = async ({ request }) => {
   const { searchParams } = new URL(request.url);
@@ -74,25 +73,29 @@ export const loader = async ({ request }) => {
   return data;
 };
 
-export const meta = ({ matches, location }) =>
-  pageMeta(matches, {
-    title: 'Events',
-    description:
-      'Indie game events around you and around the world: festivals, conventions, meetups and game jams.',
+export const meta = ({ matches, location }) => {
+  const t = metaT(matches);
+  return pageMeta(matches, {
+    title: t('nav.events'),
+    description: t('events.metaDescription'),
     path: location.pathname,
   });
+};
 
 // One grid for every list of events (#311: upcoming ones were in a carousel
 // that rendered nothing).
 // A list with nothing in it: the picture, and for members the way to add one.
-const NoEvents = ({ children, member }) => (
-  <Empty
-    picture
-    action={member && <EmptyAction to="/events/create">Add an event</EmptyAction>}
-  >
-    {children}
-  </Empty>
-);
+const NoEvents = ({ children, member }) => {
+  const t = useT();
+  return (
+    <Empty
+      picture
+      action={member && <EmptyAction to="/events/create">{t('lists.events.add')}</EmptyAction>}
+    >
+      {children}
+    </Empty>
+  );
+};
 
 const Events = () => {
   const {
@@ -106,17 +109,18 @@ const Events = () => {
     selected,
   } = useLoaderData();
   const t = useT();
+  const language = useLanguage();
   const isPeriodUpcoming = selected.period === 'upcoming';
   const where = [
     selected.where === 'online'
-      ? ' online'
+      ? t('events.whereOnline')
       : selected.where === 'in_person'
-        ? ' in person'
+        ? t('events.whereInPerson')
         : '',
     selected.country
-      ? ` in ${countryNames[selected.country] ?? selected.country}`
+      ? t('events.whereCountry', { country: countryName(language, selected.country) ?? selected.country })
       : '',
-    selected.near ? ` within ${selected.km} km` : '',
+    selected.near ? t('events.whereNear', { km: selected.km }) : '',
   ].join('');
 
   return (
@@ -155,7 +159,7 @@ const Events = () => {
             monthEvents={monthEvents}
             upcoming={events}
             currentUserId={currentUser?.id}
-            empty={<NoEvents member={currentUser}>No upcoming events{where} yet</NoEvents>}
+            empty={<NoEvents member={currentUser}>{t('events.noUpcoming', { where })}</NoEvents>}
           />
           {pastEvents.length > 0 && (
             <Section title={t('lists.events.recently')}>
@@ -167,7 +171,7 @@ const Events = () => {
         <EventGrid events={events} />
       ) : (
         <NoEvents member={currentUser}>
-          No events{where} in {selected.period}
+          {t('events.noneIn', { where, year: selected.period })}
         </NoEvents>
       )}
     </Page>

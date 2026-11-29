@@ -33,6 +33,19 @@ test.describe('a French browser', () => {
     await waitForHydration(page);
     expect(errors).toEqual([]);
   });
+
+  test('gets the home page, search and countries in French', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('La scène du jeu indé, cartographiée par sa communauté');
+    await page.goto('/search?q=zzzzqx');
+    await expect(page.getByText('Rien ne correspond à « zzzzqx ».')).toBeVisible();
+    await page.goto('/countries');
+    await expect(page.getByRole('heading', { name: 'Pays', level: 1 })).toBeVisible();
+    await expect(page.getByText('Europe', { exact: true })).toBeVisible();
+    await waitForHydration(page);
+    expect(errors).toEqual([]);
+  });
 });
 
 test('the language chosen in the footer is remembered', async ({ page }) => {

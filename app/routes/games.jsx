@@ -27,15 +27,12 @@ import useDebounce from '../hooks/useDebounce';
 import { pageMeta } from '../utils/meta';
 import countryNames from '../assets/countries.json';
 import Reveal from '../components/Reveal';
-import { useT } from '../i18n';
+import { countryName, metaT, useLanguage, useT } from '../i18n';
 
 // The sort options: user input picks one by name, never reaches the query.
-// The orders the list offers; data/games knows how to apply them.
-const SORTS = {
-  updated: { label: 'Recently updated' },
-  newest: { label: 'Recently added' },
-  name: { label: 'Name (A–Z)' },
-};
+// The orders the list offers (named `sort.<order>`); data/games knows how
+// to apply them.
+const SORTS = { updated: {}, newest: {}, name: {} };
 const DEFAULT_SORT = 'updated';
 
 export const loader = async ({ request }) => {
@@ -67,13 +64,14 @@ export const loader = async ({ request }) => {
   return data;
 };
 
-export const meta = ({ matches, location }) =>
-  pageMeta(matches, {
-    title: 'Games',
-    description:
-      'Indie games from the community: browse them by tag, see who made them and where they were shown.',
+export const meta = ({ matches, location }) => {
+  const t = metaT(matches);
+  return pageMeta(matches, {
+    title: t('nav.games'),
+    description: t('games.metaDescription'),
     path: location.pathname,
   });
+};
 
 const Games = () => {
   const {
@@ -165,6 +163,7 @@ const Games = () => {
   }, [atEnd, hasMore, fetcher.state, page, searchParams]);
 
   const t = useT();
+  const language = useLanguage();
   return (
     <Page>
       <PageHeader
@@ -191,15 +190,15 @@ const Games = () => {
           >
             <Input
               type="search"
-              aria-label="Search games"
-              placeholder="Search games"
+              aria-label={t('games.search')}
+              placeholder={t('games.search')}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           </InputGroup>
           <NativeSelect.Root size="sm" width="auto">
             <NativeSelect.Field
-              aria-label="Sort by"
+              aria-label={t('games.sortBy')}
               value={sort}
               onChange={(event) =>
                 updateParams({
@@ -208,9 +207,9 @@ const Games = () => {
                 })
               }
             >
-              {Object.entries(SORTS).map(([value, { label }]) => (
+              {Object.keys(SORTS).map((value) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(`sort.${value}`)}
                 </option>
               ))}
             </NativeSelect.Field>
@@ -220,13 +219,13 @@ const Games = () => {
             <Chip
               alignSelf="center"
               onRemove={() => updateParams({ country: '' })}
-              removeLabel="Show games from every country"
+              removeLabel={t('games.everyCountry')}
             >
-              Made in {country.name}
+              {t('games.madeIn', { country: countryName(language, country.code) ?? country.name })}
             </Chip>
           )}
         </Flex>
-        <Wrap gap={2} role="group" aria-label="Filter by tag">
+        <Wrap gap={2} role="group" aria-label={t('games.filterByTag')}>
           {tags.slice(0, 30).map((tag) => {
             const selected = selectedTags.includes(tag.name);
             return (
@@ -238,7 +237,7 @@ const Games = () => {
                   onClick={() =>
                     updateParams({
                       tags: selected
-                        ? selectedTags.filter((t) => t !== tag.name)
+                        ? selectedTags.filter((name) => name !== tag.name)
                         : [...selectedTags, tag.name],
                     })
                   }
@@ -275,7 +274,7 @@ const Games = () => {
           mt={5}
           templateColumns={['1fr', 'repeat(2, 1fr)', 'repeat(3, 1fr)']}
           aria-busy="true"
-          aria-label="Loading more games"
+          aria-label={t('games.loadingMore')}
         >
           {[0, 1, 2].map((i) => (
             <GameCardSkeleton key={i} />

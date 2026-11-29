@@ -39,6 +39,7 @@ import {
   listOrganizationPoints,
 } from '../data/organizations.server';
 import Reveal from '../components/Reveal';
+import { formatNumber, metaT, useLanguage, useT } from '../i18n';
 
 export const loader = async ({ request }) => {
   const currentUser = await isAuthenticated(request);
@@ -92,20 +93,20 @@ export const loader = async ({ request }) => {
   };
 };
 
-export const meta = ({ matches, location }) =>
-  pageMeta(matches, {
-    title: 'Indie Collective - Community powered video game data',
-    description:
-      'The indie game scene, mapped by its community: studios, associations, games and events from around the world, in an open database anyone can add to.',
+export const meta = ({ matches, location }) => {
+  const t = metaT(matches);
+  return pageMeta(matches, {
+    title: t('home.title'),
+    description: t('home.description'),
     path: location.pathname,
   });
-
-const number = (n) => n.toLocaleString('en');
+};
 
 // The cover story: one of the featured games, full bleed, set a little
 // off-straight under a sticker. "Another" turns to the next one.
 const CoverStory = ({ games }) => {
   const placeholder = usePlaceholder();
+  const t = useT();
   const [index, setIndex] = useState(0);
   const game = games[index];
   if (!game) return null;
@@ -129,9 +130,9 @@ const CoverStory = ({ games }) => {
         left="-18px"
         zIndex={2}
       >
-        Cover
+        {t('home.coverSticker1')}
         <br />
-        story
+        {t('home.coverSticker2')}
       </Label>
       <Card
         isClickable
@@ -179,7 +180,7 @@ const CoverStory = ({ games }) => {
             textTransform="uppercase"
             color="sun"
           >
-            Game of the issue
+            {t('home.gameOfTheIssue')}
           </Text>
           <Heading
             as="h2"
@@ -192,7 +193,7 @@ const CoverStory = ({ games }) => {
           </Heading>
           {(studio || game.tags?.length > 0) && (
             <Text fontSize="sm" opacity={0.9} mt={1} lineClamp={1}>
-              {[studio, ...(game.tags ?? []).slice(0, 2).map((t) => t.name)]
+              {[studio, ...(game.tags ?? []).slice(0, 2).map((tag) => tag.name)]
                 .filter(Boolean)
                 .join(' · ')}
             </Text>
@@ -210,7 +211,7 @@ const CoverStory = ({ games }) => {
           onClick={() => setIndex((index + 1) % games.length)}
         >
           <LuRefreshCw />
-          Another
+          {t('home.another')}
         </Button>
       )}
     </Box>
@@ -219,7 +220,10 @@ const CoverStory = ({ games }) => {
 
 // #200: what the site is, search, and the size of the database. Only for
 // people who aren't signed in: members know.
-const Cover = ({ counts, games }) => (
+const Cover = ({ counts, games }) => {
+  const t = useT();
+  const language = useLanguage();
+  return (
   <Grid
     as="header"
     templateColumns={{ base: '1fr', md: '1.2fr 0.8fr' }}
@@ -230,7 +234,7 @@ const Cover = ({ counts, games }) => (
   >
     <Box minW={0}>
       <Heading as="h1" size="cover">
-        The indie game scene,{' '}
+        {t('home.heroStart')}{' '}
         <Box
           as="span"
           px={1}
@@ -239,11 +243,11 @@ const Cover = ({ counts, games }) => (
           boxDecorationBreak="clone"
           color="ink"
         >
-          mapped
+          {t('home.heroMapped')}
         </Box>{' '}
-        by{' '}
+        {t('home.heroBy')}{' '}
         <Box as="span" color="brand">
-          its community
+          {t('home.heroCommunity')}
         </Box>
       </Heading>
       <Text
@@ -253,8 +257,7 @@ const Cover = ({ counts, games }) => (
         mb={6}
         maxW="34ch"
       >
-        Studios, associations, games and events from around the world, in an
-        open database anyone can add to.
+        {t('home.lede')}
       </Text>
 
       <Form method="get" action="/search" role="search">
@@ -279,12 +282,12 @@ const Cover = ({ counts, games }) => (
             border="none"
             px={3}
             _focusVisible={{ outline: 'none', boxShadow: 'none' }}
-            placeholder="Find a game, studio, association or event"
-            aria-label="Search"
+            placeholder={t('home.searchPlaceholder')}
+            aria-label={t('nav.search')}
           />
           <Button type="submit" size="md">
             <LuSearch />
-            Search
+            {t('nav.search')}
           </Button>
         </HStack>
       </Form>
@@ -294,12 +297,12 @@ const Cover = ({ counts, games }) => (
         gap={{ base: 5, md: 7 }}
         mt={7}
         wrap="wrap"
-        aria-label="In the database"
+        aria-label={t('home.inTheDatabase')}
       >
         {[
-          [counts.games, 'games'],
-          [counts.orgs, 'studios and associations'],
-          [counts.events, 'events'],
+          [counts.games, t('home.countGames', { count: counts.games })],
+          [counts.orgs, t('home.countOrgs', { count: counts.orgs })],
+          [counts.events, t('home.countEvents', { count: counts.events })],
         ].map(([n, label]) => (
           <Flex key={label} direction="column-reverse">
             <Text as="dt" fontSize="sm" color="muted" mt={1}>
@@ -314,7 +317,7 @@ const Cover = ({ counts, games }) => (
               letterSpacing="-0.02em"
               fontVariantNumeric="tabular-nums"
             >
-              {number(n)}
+              {formatNumber(language, n)}
             </Text>
           </Flex>
         ))}
@@ -323,13 +326,16 @@ const Cover = ({ counts, games }) => (
     <CoverStory games={games} />
   </Grid>
 );
+};
 
 // The invitation to add what's missing, as a sticky note at the end of the
 // page. Only for people who aren't signed in, as the cover.
-const Contribute = () => (
+const Contribute = () => {
+  const t = useT();
+  return (
   <Grid
     as="aside"
-    aria-label="Contribute"
+    aria-label={t('home.contribute')}
     templateColumns={{ base: '1fr', md: '1fr auto' }}
     gap={5}
     alignItems="center"
@@ -350,20 +356,20 @@ const Contribute = () => (
         letterSpacing="-0.03em"
         lineHeight="1"
       >
-        {"Add what's missing"}
+        {t('home.addMissing')}
       </Heading>
       <Text mt={2} maxW="52ch">
-        Anyone can add a game, a studio or an association, or an event.
+        {t('home.anyoneCanAdd')}
       </Text>
       <Text fontSize="sm" mt={2}>
-        Adding needs a free account: sign in with Bluesky.
+        {t('home.needsAccount')}
       </Text>
     </Box>
     <Stack direction={{ base: 'column', sm: 'row', md: 'column' }} gap={2}>
       {[
-        ['/games/create', 'Add a game'],
-        ['/orgs/create', 'Add a studio or association'],
-        ['/events/create', 'Add an event'],
+        ['/games/create', t('lists.games.add')],
+        ['/orgs/create', t('home.addOrg')],
+        ['/events/create', t('lists.events.add')],
       ].map(([to, label], i) => (
         <Button
           key={to}
@@ -393,6 +399,7 @@ const Contribute = () => (
     </Stack>
   </Grid>
 );
+};
 
 // Covers a little off-straight, each its own way; they straighten on hover.
 const TILTS = [-1.2, 1, -0.6, 0.8, -1, 1.4];
@@ -415,10 +422,11 @@ const topTags = (games, count = 4) => {
 // The featured games as a wall of cards, each a little off-straight. Tags
 // filter them.
 const GameWall = ({ games }) => {
+  const t = useT();
   const tags = useMemo(() => topTags(games), [games]);
   const [tag, setTag] = useState(null);
   const shown = tag
-    ? games.filter((game) => game.tags?.some((t) => t.name === tag))
+    ? games.filter((game) => game.tags?.some((other) => other.name === tag))
     : games;
 
   return (
@@ -426,7 +434,7 @@ const GameWall = ({ games }) => {
       {tags.length > 0 && (
         <HStack
           role="group"
-          aria-label="Filter games by tag"
+          aria-label={t('home.filterByTag')}
           gap={2}
           wrap="wrap"
           mb={4}
@@ -439,7 +447,7 @@ const GameWall = ({ games }) => {
                 pressed={pressed}
                 onClick={() => setTag(name)}
               >
-                {name ?? 'All'}
+                {name ?? t('home.all')}
               </Chip>
             );
           })}
@@ -473,6 +481,7 @@ const OrgBadges = ({ orgs }) => (
 );
 
 const HomePage = () => {
+  const t = useT();
   const {
     games,
     studios,
@@ -495,7 +504,7 @@ const HomePage = () => {
         <Cover counts={counts} games={games} />
       )}
 
-      <Section big title="Upcoming events" to="/events" linkLabel="All events">
+      <Section big title={t('atlas.upcomingEvents')} to="/events" linkLabel={t('home.allEvents')}>
         {eventsToCome.length > 0 ? (
           <EventGrid
             events={eventsToCome}
@@ -505,24 +514,24 @@ const HomePage = () => {
         ) : (
           <Empty
             picture
-            action={currentUser && <EmptyAction to="/events/create">Add an event</EmptyAction>}
+            action={currentUser && <EmptyAction to="/events/create">{t('lists.events.add')}</EmptyAction>}
           >
-            No upcoming events yet
+            {t('home.noEvents')}
           </Empty>
         )}
       </Section>
 
       <Section
         big
-        kicker="Recently updated"
-        title="Games"
+        kicker={t('home.recentlyUpdated')}
+        title={t('nav.games')}
         to="/games"
-        linkLabel="All games"
+        linkLabel={t('home.allGames')}
       >
         <GameWall games={games} />
       </Section>
 
-      <Section big title="Atlas" to="/places" linkLabel="Open the atlas">
+      <Section big title={t('atlas.title')} to="/places" linkLabel={t('home.openAtlas')}>
         <PlacesWidget placesCount={placesCount} placesPoints={placesPoints} />
       </Section>
 
@@ -532,14 +541,14 @@ const HomePage = () => {
         gap={{ base: 0, lg: 8 }}
         templateColumns={['1fr', '1fr', '1fr', 'repeat(2, 1fr)']}
       >
-        <Section big title="Studios" to="/studios" linkLabel="All studios">
+        <Section big title={t('nav.studios')} to="/studios" linkLabel={t('home.allStudios')}>
           <OrgBadges orgs={studios} />
         </Section>
         <Section
         big
-          title="Associations"
+          title={t('nav.associations')}
           to="/associations"
-          linkLabel="All associations"
+          linkLabel={t('home.allAssociations')}
         >
           <OrgBadges orgs={associations} />
         </Section>

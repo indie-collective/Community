@@ -46,6 +46,22 @@ export const formatNumber = (language, n) =>
 export const formatList = (language, items, type = 'conjunction') =>
   new Intl.ListFormat(language, { type }).format(items);
 
+const UNITS = [
+  ['year', 365 * 86400],
+  ['month', 30 * 86400],
+  ['week', 7 * 86400],
+  ['day', 86400],
+  ['hour', 3600],
+  ['minute', 60],
+];
+
+/** How long ago (or from now) `date` is, in `language`: "3 days ago", "il y a 3 jours". */
+export function timeAgo(language, date, now = new Date()) {
+  const seconds = Math.round((new Date(date) - now) / 1000);
+  const [unit, size] = UNITS.find(([, length]) => Math.abs(seconds) >= length) ?? ['second', 1];
+  return new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(Math.round(seconds / size), unit);
+}
+
 const regionNames = {};
 
 /** A country's name from its code ("FR") in `language`: the site's own names in English. */
