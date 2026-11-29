@@ -26,7 +26,7 @@ import FollowButton from '../components/FollowButton';
 import { SubscribeMenu } from '../components/CalendarMenus';
 import { useColorMode } from '../components/ui/color-mode';
 import { PageHeader } from '../components/Page';
-import { metaT, useT } from '../i18n';
+import { metaT, translate, useT } from '../i18n';
 
 export const loader = async ({ request }) => {
   const currentUser = await isAuthenticated(request, true);
@@ -62,7 +62,9 @@ const Profile = () => {
     bluesky_linked,
     bsky_handle,
   } = currentUser;
+  // Known errors in the page's language (the account one is passed in English).
   const error = searchParams.get('error');
+  const errorText = error === translate('en', 'users.didTaken') ? t('users.didTaken') : error;
 
   return (
     <Box maxW="560px" mx="auto" px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
@@ -117,7 +119,7 @@ const Profile = () => {
           {error && (
             <Alert.Root status="error">
               <Alert.Indicator />
-              {error}
+              {errorText}
             </Alert.Root>
           )}
           {bluesky_linked ? (

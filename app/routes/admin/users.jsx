@@ -13,7 +13,6 @@ import {
   Text,
 } from '@chakra-ui/react';
 import PersonLink from '../../components/PersonLink';
-import { formatDistanceToNow } from 'date-fns';
 import { FaBluesky } from 'react-icons/fa6';
 import { LuCircleHelp } from 'react-icons/lu';
 
@@ -30,6 +29,8 @@ import { PERSON_ROLES } from '../../db/schema.js';
 import { listRecentChanges } from '../../data/changes.server';
 import { Tooltip } from '../../components/ui/tooltip';
 import { PageHeader } from '../../components/Page';
+import { metaT, timeAgo, translate, useLanguage, useT } from '../../i18n';
+import { languageOf } from '../../i18n/language';
 
 export const action = async ({ request }) => {
   const currentUser = await isAuthenticated(request, true);
@@ -53,12 +54,12 @@ export const action = async ({ request }) => {
       .toLowerCase();
     const did = handle ? await handleResolver.resolve(handle).catch(() => null) : null;
     if (!did) {
-      return { error: `“${handle}” isn't a Bluesky handle we can find.` };
+      return { error: translate(languageOf(request), 'users.handleNotFound', { handle }) };
     }
     try {
       await linkBluesky(userId, did, handle);
     } catch (error) {
-      if (error.message === DID_TAKEN) return { error: DID_TAKEN };
+      if (error.message === DID_TAKEN) return { error: translate(languageOf(request), 'users.didTaken') };
       throw error;
     }
     return redirect('/admin/users');
@@ -98,26 +99,28 @@ export const loader = async ({ request }) => {
   return data;
 };
 
-export const meta = () => [
+export const meta = ({ matches }) => [
   {
-    title: 'Users - Community Administration',
+    title: `${metaT(matches)('admin.users')} - ${metaT(matches)('admin.title')}`,
   },
 ];
 
 const ROLE_LABELS = [
-  ['admin', 'Admin'],
-  ['member', 'Member'],
-  ['restricted', 'Restricted'],
+  ['admin', 'users.roleAdmin'],
+  ['member', 'users.roleMember'],
+  ['restricted', 'users.roleRestricted'],
 ];
 
 const Profile = () => {
   const submit = useSubmit();
   const { currentUser, people, nbOfPeople } = useLoaderData();
   const actionData = useActionData();
+  const t = useT();
+  const language = useLanguage();
 
   return (
     <Box px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
-      <PageHeader eyebrow="Admin" title="Users" />
+      <PageHeader eyebrow={t('admin.menu')} title={t('admin.users')} />
       {actionData?.error && (
         <Alert.Root status="error" mb={5}>
           <Alert.Indicator />
@@ -126,23 +129,23 @@ const Profile = () => {
       )}
       <Table.ScrollArea>
         <Table.Root variant="simple">
-          <Table.Caption>Current users ({nbOfPeople})</Table.Caption>
+          <Table.Caption>{t('users.current', { count: nbOfPeople })}</Table.Caption>
           <Table.Header>
             <Table.Row>
-              <Table.ColumnHeader>Name</Table.ColumnHeader>
-              <Table.ColumnHeader>Email</Table.ColumnHeader>
-              <Table.ColumnHeader>Socials</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('form.name')}</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('form.email')}</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('users.socials')}</Table.ColumnHeader>
               <Table.ColumnHeader>
-                <Tooltip content="Admins can do everything; members can edit; restricted people can't edit.">
+                <Tooltip content={t('users.rolesHelp')}>
                   <Text as="span">
-                    Role{' '}
+                    {t('users.role')}{' '}
                     <Icon>
                       <LuCircleHelp />
                     </Icon>
                   </Text>
                 </Tooltip>
               </Table.ColumnHeader>
-              <Table.ColumnHeader>Created</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('users.created')}</Table.ColumnHeader>
             </Table.Row>
           </Table.Header>
           <Table.Body>
@@ -186,12 +189,12 @@ const Profile = () => {
                             size="xs"
                             width="12rem"
                             placeholder="handle.bsky.social"
-                            aria-label={`Bluesky handle of ${username}`}
+                            aria-label={t('users.handleOf', { username })}
                             autoCapitalize="none"
                             spellCheck={false}
                           />
                           <Button type="submit" size="xs" colorPalette="blue">
-                            Link
+                            {t('profile.link')}
                           </Button>
                         </HStack>
                       </Form>
@@ -201,7 +204,7 @@ const Profile = () => {
                         href={bsky_handle ? `https://bsky.app/profile/${bsky_handle}` : undefined}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={bsky_handle ? `@${bsky_handle} on Bluesky` : 'Bluesky linked'}
+                        aria-label={bsky_handle ? t('users.onBluesky', { handle: bsky_handle }) : t('profile.blueskyLinked')}
                         color="blue.500"
                         mr={2}
                       >
@@ -212,7 +215,7 @@ const Profile = () => {
                   <Table.Cell>
                     <NativeSelect.Root size="sm" width="9rem" disabled={id === currentUser.id}>
                       <NativeSelect.Field
-                        aria-label={`Role of ${username}`}
+                        aria-label={t('org.roleOf', { name: username })}
                         value={role}
                         onChange={(event) =>
                           submit(
@@ -223,7 +226,7 @@ const Profile = () => {
                       >
                         {ROLE_LABELS.map(([value, label]) => (
                           <option key={value} value={value}>
-                            {label}
+                            {t(label)}
                           </option>
                         ))}
                       </NativeSelect.Field>
@@ -232,9 +235,7 @@ const Profile = () => {
                   </Table.Cell>
                   <Table.Cell>
                     <time dateTime={created_at && new Date(created_at).toISOString()} title={created_at && new Date(created_at).toISOString()}>
-                      {formatDistanceToNow(new Date(created_at), {
-                        addSuffix: true,
-                      })}
+                      {timeAgo(language, created_at)}
                     </time>
                   </Table.Cell>
                 </Table.Row>
@@ -243,20 +244,20 @@ const Profile = () => {
           </Table.Body>
           <Table.Footer>
             <Table.Row>
-              <Table.ColumnHeader>Name</Table.ColumnHeader>
-              <Table.ColumnHeader>Email</Table.ColumnHeader>
-              <Table.ColumnHeader>Socials</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('form.name')}</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('form.email')}</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('users.socials')}</Table.ColumnHeader>
               <Table.ColumnHeader>
-                <Tooltip content="Admins can do everything; members can edit; restricted people can't edit.">
+                <Tooltip content={t('users.rolesHelp')}>
                   <Text as="span">
-                    Role{' '}
+                    {t('users.role')}{' '}
                     <Icon>
                       <LuCircleHelp />
                     </Icon>
                   </Text>
                 </Tooltip>
               </Table.ColumnHeader>
-              <Table.ColumnHeader>Created</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('users.created')}</Table.ColumnHeader>
             </Table.Row>
           </Table.Footer>
         </Table.Root>

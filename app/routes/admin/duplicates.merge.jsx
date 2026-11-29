@@ -10,6 +10,7 @@ import {
 } from '../../data/duplicates.server';
 import isAuthenticated from '../../utils/isAuthenticated.server';
 import { eventPath, gamePath, orgPath } from '../../utils/slug';
+import { metaT, useT } from '../../i18n';
 
 // Merging two records into one (#346): which one stays, and for each field,
 // whose value it keeps.
@@ -53,7 +54,7 @@ export const action = async ({ request }) => {
   return redirect(PATHS[kind](kept));
 };
 
-export const meta = () => [{ title: 'Merge - Community Administration' }];
+export const meta = ({ matches }) => [{ title: `${metaT(matches)('tags.merge')} - ${metaT(matches)('admin.title')}` }];
 
 const show = (values) => {
   const text = values
@@ -66,17 +67,18 @@ const show = (values) => {
 const Merge = () => {
   const { fields, records, choices } = useLoaderData();
   const navigation = useNavigation();
+  const t = useT();
   return (
     <Box px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12} maxW="5xl">
       <PageHeader
-        eyebrow="Admin · Duplicates"
-        title="Merge two records"
-        description="One record stays, with every link of both (games, studios, events, images…). The other is deleted, and its address leads to the one that stays."
+        eyebrow={`${t('admin.menu')} · ${t('admin.duplicates')}`}
+        title={t('merge.title')}
+        description={t('merge.description')}
       />
       <Form method="post">
         <Stack gap={6}>
           <Field.Root>
-            <Field.Label>Which one stays (its address is kept)</Field.Label>
+            <Field.Label>{t('merge.whichStays')}</Field.Label>
             <RadioGroup.Root name="keep" defaultValue={records[0].id}>
               <Stack>
                 {records.map((record) => (
@@ -93,11 +95,11 @@ const Merge = () => {
           </Field.Root>
 
           <Heading as="h2" size="md">
-            For each field, keep
+            {t('merge.forEach')}
           </Heading>
-          {fields.map(([field, label]) => (
+          {fields.map(([field]) => (
             <Field.Root key={field}>
-              <Field.Label>{label}</Field.Label>
+              <Field.Label>{t(`merge.field.${field}`)}</Field.Label>
               <RadioGroup.Root name={field} defaultValue={records[choices[field]].id}>
                 <Grid templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap={2} width="100%">
                   {records.map((record) => (
@@ -105,7 +107,7 @@ const Merge = () => {
                       key={record.id}
                       value={record.id}
                       alignItems="flex-start"
-                      aria-label={`${label} from ${record.name}`}
+                      aria-label={t('merge.from', { field: t(`merge.field.${field}`), name: record.name })}
                     >
                       <RadioGroup.ItemHiddenInput />
                       <RadioGroup.ItemIndicator />
@@ -118,7 +120,7 @@ const Merge = () => {
           ))}
           <Box>
             <Button type="submit" loading={navigation.state !== 'idle'}>
-              Merge
+              {t('tags.merge')}
             </Button>
           </Box>
         </Stack>

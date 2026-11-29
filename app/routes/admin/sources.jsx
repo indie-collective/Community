@@ -1,5 +1,4 @@
 import { Alert, Box, Button, HStack, Input, Link as ChakraLink, Table, Text } from '@chakra-ui/react';
-import { formatDistanceToNow } from 'date-fns';
 import { Form, useActionData, useLoaderData, useNavigation } from 'react-router';
 
 import Label from '../../components/Label';
@@ -8,6 +7,7 @@ import { PageHeader } from '../../components/Page';
 import { listRecentSources, refreshSources } from '../../data/sources.server';
 import isAuthenticated from '../../utils/isAuthenticated.server';
 import { eventPath, gamePath, orgPath } from '../../utils/slug';
+import { metaT, timeAgo, useLanguage, useT } from '../../i18n';
 
 // Outside sources (#338): what was read lately, what it filled in, and what
 // failed. The hourly Cron Trigger does it; this runs it now.
@@ -33,43 +33,45 @@ export const action = async ({ request }) => {
   );
 };
 
-export const meta = () => [{ title: 'Sources - Community Administration' }];
+export const meta = ({ matches }) => [{ title: `${metaT(matches)('admin.sources')} - ${metaT(matches)('admin.title')}` }];
 
 const Sources = () => {
   const { sources } = useLoaderData();
   const result = useActionData();
   const navigation = useNavigation();
+  const t = useT();
+  const language = useLanguage();
   return (
     <Box px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
       <PageHeader
-        eyebrow="Admin"
-        title="Outside sources"
-        description="Records' websites, Steam, itch.io and Bluesky pages, read every week to fill in empty descriptions, websites, Bluesky handles and ticket links. Never what people entered."
+        eyebrow={t('admin.menu')}
+        title={t('sources.title')}
+        description={t('sources.description')}
       />
       {result && (
         <Alert.Root status="info" mb={4} data-testid="sources-result">
           <Alert.Indicator />
           <Alert.Title>
-            Linked {result.linked}, read {result.read}, filled in {result.filled}.
+            {t('sources.result', { linked: result.linked, read: result.read, filled: result.filled })}
           </Alert.Title>
         </Alert.Root>
       )}
       <Form method="post">
         <HStack mb={4} gap={2} wrap="wrap">
           <Button type="submit" size="sm" loading={navigation.state !== 'idle'}>
-            Read the stalest now
+            {t('sources.readNow')}
           </Button>
-          <Input name="record" size="sm" width="22rem" placeholder="Or one record: game:<id>, organization:<id>…" aria-label="Record" />
+          <Input name="record" size="sm" width="22rem" placeholder={t('sources.onePlaceholder')} aria-label={t('sources.record')} />
         </HStack>
       </Form>
       <Table.ScrollArea>
         <Table.Root size="sm">
           <Table.Header>
             <Table.Row>
-              <Table.ColumnHeader>Record</Table.ColumnHeader>
-              <Table.ColumnHeader>Source</Table.ColumnHeader>
-              <Table.ColumnHeader>Read</Table.ColumnHeader>
-              <Table.ColumnHeader>Filled in</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('sources.record')}</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('sources.source')}</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('sources.read')}</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('sources.filled')}</Table.ColumnHeader>
             </Table.Row>
           </Table.Header>
           <Table.Body>
@@ -81,7 +83,7 @@ const Sources = () => {
                       <Link to={PATHS[source.kind](source.record)}>{source.record.name}</Link>
                     </ChakraLink>
                   ) : (
-                    <Text color="muted">Gone</Text>
+                    <Text color="muted">{t('sources.gone')}</Text>
                   )}
                 </Table.Cell>
                 <Table.Cell>
@@ -91,7 +93,7 @@ const Sources = () => {
                   </ChakraLink>
                 </Table.Cell>
                 <Table.Cell color={source.error ? 'fg.error' : 'muted'} fontSize="sm">
-                  {source.error ?? (source.fetched_at ? formatDistanceToNow(new Date(source.fetched_at), { addSuffix: true }) : 'Not yet')}
+                  {source.error ?? (source.fetched_at ? timeAgo(language, source.fetched_at) : t('sources.notYet'))}
                 </Table.Cell>
                 <Table.Cell fontSize="sm">{source.filled.join(', ') || '—'}</Table.Cell>
               </Table.Row>

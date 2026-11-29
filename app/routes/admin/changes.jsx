@@ -10,7 +10,6 @@ import {
   Table,
   Text,
 } from '@chakra-ui/react';
-import { formatDistanceToNow } from 'date-fns';
 import { useEffect, useState } from 'react';
 import { Form, useActionData, useLoaderData, useNavigation, useSearchParams } from 'react-router';
 
@@ -21,6 +20,8 @@ import PersonLink from '../../components/PersonLink';
 import { changeLogSize, listModerationChanges, undoAllSince, undoChange } from '../../data/changes.server';
 import { setRole } from '../../data/people.server';
 import isAuthenticated from '../../utils/isAuthenticated.server';
+import { formatNumber, metaT, timeAgo, translate, useLanguage, useT } from '../../i18n';
+import { languageOf } from '../../i18n/language';
 
 // Moderation (#309): every change, newest first, to undo one, or everything
 // someone did since a time, and to restrict them.
@@ -45,6 +46,8 @@ export const loader = async ({ request }) => {
 export const action = async ({ request }) => {
   const admin = await requireAdmin(request);
   const data = await request.formData();
+  const language = languageOf(request);
+  const t = (key, values) => translate(language, key, values);
   switch (data.get('intent')) {
     case 'undo': {
       const { status } = await undoChange(data.get('change'), {
@@ -55,10 +58,10 @@ export const action = async ({ request }) => {
         undo: data.get('change'),
         message:
           status === 'undone'
-            ? 'Undone.'
+            ? t('moderation.undone')
             : status === 'conflict'
-              ? 'Someone changed this record since: check it, then undo anyway if it should be.'
-              : "This change can't be undone: what was there before isn't known.",
+              ? t('moderation.conflict')
+              : t('moderation.cantUndo'),
         conflict: status === 'conflict',
       };
     }
@@ -66,32 +69,34 @@ export const action = async ({ request }) => {
       // The admin's local time: the browser sends its offset from UTC.
       const offset = Number(data.get('tz_offset')) || 0;
       const since = new Date(new Date(`${data.get('since')}Z`).getTime() + offset * 60000);
-      if (Number.isNaN(since.getTime())) return { message: 'Choose since when.' };
+      if (Number.isNaN(since.getTime())) return { message: t('moderation.chooseSince') };
       const { undone, skipped } = await undoAllSince(data.get('person'), since, { adminId: admin.id });
-      return { message: `Undid ${undone} ${undone === 1 ? 'change' : 'changes'}.`, skipped };
+      return { message: t('moderation.undid', { count: undone }), skipped };
     }
     case 'restrict':
       await setRole(data.get('person'), 'restricted');
-      return { message: 'Restricted: they can no longer change anything.' };
+      return { message: t('moderation.restricted') };
     default:
       throw new Response('Bad Request', { status: 400 });
   }
 };
 
-export const meta = () => [{ title: 'Moderation - Community Administration' }];
+export const meta = ({ matches }) => [{ title: `${metaT(matches)('admin.moderation')} - ${metaT(matches)('admin.title')}` }];
 
 const OPERATIONS = {
-  create: ['Added', 'green'],
-  update: ['Changed', 'blue'],
-  delete: ['Deleted', 'red'],
+  create: ['moderation.added', 'green'],
+  update: ['moderation.changed', 'blue'],
+  delete: ['moderation.deleted', 'red'],
 };
 
-const kb = (bytes) => `${Math.round((bytes ?? 0) / 1024).toLocaleString('en')} KB`;
+const kb = (bytes, language) => `${formatNumber(language, Math.round((bytes ?? 0) / 1024))} KB`;
 
 const Moderation = () => {
   const { changes, hasMore, person, page, size } = useLoaderData();
   const actionData = useActionData();
   const navigation = useNavigation();
+  const t = useT();
+  const language = useLanguage();
   const [params] = useSearchParams();
   const pageLink = (n) => {
     const next = new URLSearchParams(params);
@@ -106,17 +111,19 @@ const Moderation = () => {
   return (
     <Box px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
       <PageHeader
-        eyebrow="Admin"
-        title={person ? `Changes by @${person.username}` : 'Moderation'}
-        description="Every change to games, organisations and events, newest first. Undo one, or everything someone did since a time."
+        eyebrow={t('admin.menu')}
+        title={person ? t('moderation.by', { username: person.username }) : t('admin.moderation')}
+        description={t('moderation.description')}
       />
 
       {/* #340: how much room the log takes, by format. */}
       <Text fontSize="sm" color="muted" mb={4} data-testid="log-size">
         {size.length === 0
-          ? 'The log is empty.'
+          ? t('moderation.logEmpty')
           : size
-              .map(({ format, rows, bytes }) => `${rows.toLocaleString('en')} ${format === 2 ? 'compact' : 'full'} entries (${kb(bytes)})`)
+              .map(({ format, rows, bytes }) =>
+                t(format === 2 ? 'moderation.compact' : 'moderation.full', { count: rows, size: kb(bytes, language) })
+              )
               .join(' · ')}
       </Text>
 
@@ -127,7 +134,7 @@ const Moderation = () => {
             <Alert.Title>{actionData.message}</Alert.Title>
             {actionData.skipped?.length > 0 && (
               <Alert.Description>
-                Skipped, as someone else changed them since:{' '}
+                {t('moderation.skipped')}{' '}
                 {actionData.skipped.map((change, i) => (
                   <span key={change.id}>
                     {i > 0 && ', '}
@@ -153,11 +160,11 @@ const Moderation = () => {
             <input type="hidden" name="tz_offset" value={offset} />
             <HStack align="flex-end">
               <Field.Root>
-                <Field.Label htmlFor="since">Undo all their changes since</Field.Label>
+                <Field.Label htmlFor="since">{t('moderation.undoAllSinceLabel')}</Field.Label>
                 <Input id="since" name="since" type="datetime-local" required size="sm" />
               </Field.Root>
               <Button type="submit" name="intent" value="undo-all" size="sm" colorPalette="orange" loading={busy}>
-                Undo all since
+                {t('moderation.undoAllSince')}
               </Button>
             </HStack>
           </Form>
@@ -165,12 +172,12 @@ const Moderation = () => {
             <Form method="post">
               <input type="hidden" name="person" value={person.id} />
               <Button type="submit" name="intent" value="restrict" size="sm" variant="outline">
-                Restrict @{person.username}
+                {t('moderation.restrict', { username: person.username })}
               </Button>
             </Form>
           )}
           <ChakraLink asChild fontSize="sm">
-            <Link to="/admin/changes">Everyone&apos;s changes</Link>
+            <Link to="/admin/changes">{t('moderation.everyone')}</Link>
           </ChakraLink>
         </Stack>
       )}
@@ -179,20 +186,20 @@ const Moderation = () => {
         <Table.Root size="sm">
           <Table.Header>
             <Table.Row>
-              <Table.ColumnHeader>When</Table.ColumnHeader>
-              <Table.ColumnHeader>Who</Table.ColumnHeader>
-              <Table.ColumnHeader>What</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('filters.when')}</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('moderation.who')}</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('moderation.what')}</Table.ColumnHeader>
               <Table.ColumnHeader />
             </Table.Row>
           </Table.Header>
           <Table.Body>
             {changes.map((change) => {
-              const [verb] = OPERATIONS[change.operation];
+              const verb = t(OPERATIONS[change.operation][0]);
               return (
                 <Table.Row key={change.id} data-testid="change">
                   <Table.Cell whiteSpace="nowrap" color="muted">
                     <time dateTime={new Date(change.created_at).toISOString()}>
-                      {formatDistanceToNow(new Date(change.created_at), { addSuffix: true })}
+                      {timeAgo(language, change.created_at)}
                     </time>
                   </Table.Cell>
                   <Table.Cell>
@@ -201,17 +208,17 @@ const Moderation = () => {
                         <PersonLink username={change.author.username} />
                         {!person && (
                           <ChakraLink asChild fontSize="xs" color="muted">
-                            <Link to={`?person=${encodeURIComponent(change.author.username)}`}>all theirs</Link>
+                            <Link to={`?person=${encodeURIComponent(change.author.username)}`}>{t('moderation.allTheirs')}</Link>
                           </ChakraLink>
                         )}
                       </HStack>
                     ) : (
-                      <Text color="muted">Unknown</Text>
+                      <Text color="muted">{t('moderation.unknown')}</Text>
                     )}
                   </Table.Cell>
                   <Table.Cell>
                     <HStack gap={2} wrap="wrap">
-                      <Label tone="neutral">{change.undo_of ? 'Undid' : verb}</Label>
+                      <Label tone="neutral">{change.undo_of ? t('moderation.undidLabel') : verb}</Label>
                       <Text as="span" color="muted">
                         {change.kind}
                       </Text>
@@ -222,7 +229,7 @@ const Moderation = () => {
                       ) : (
                         <Text as="span">{change.record_id}</Text>
                       )}
-                      {change.record?.deleted && <Label tone="coral">Deleted</Label>}
+                      {change.record?.deleted && <Label tone="coral">{t('moderation.deleted')}</Label>}
                       {change.fields?.length > 0 && change.operation === 'update' && (
                         <Text as="span" fontSize="xs" color="muted">
                           {change.fields.join(', ')}
@@ -242,9 +249,9 @@ const Moderation = () => {
                         value="undo"
                         size="xs"
                         variant="outline"
-                        aria-label={`Undo: ${verb} ${change.record?.name ?? change.record_id}`}
+                        aria-label={t('moderation.undoLabel', { verb, name: change.record?.name ?? change.record_id })}
                       >
-                        {actionData?.conflict && actionData.undo === change.id ? 'Undo anyway' : 'Undo'}
+                        {actionData?.conflict && actionData.undo === change.id ? t('moderation.undoAnyway') : t('moderation.undo')}
                       </Button>
                     </Form>
                   </Table.Cell>
@@ -258,14 +265,14 @@ const Moderation = () => {
       <HStack justify="space-between" mt={4}>
         {page > 1 ? (
           <ChakraLink asChild>
-            <Link to={pageLink(page - 1)}>← Newer</Link>
+            <Link to={pageLink(page - 1)}>← {t('admin.newer')}</Link>
           </ChakraLink>
         ) : (
           <span />
         )}
         {hasMore && (
           <ChakraLink asChild>
-            <Link to={pageLink(page + 1)}>Older →</Link>
+            <Link to={pageLink(page + 1)}>{t('admin.older')} →</Link>
           </ChakraLink>
         )}
       </HStack>
