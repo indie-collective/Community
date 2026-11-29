@@ -3,16 +3,18 @@ import { useLoaderData } from 'react-router';
 import { loadOrgList } from '../utils/orgList.server';
 import OrgListPage from '../components/OrgListPage';
 import { pageMeta } from '../utils/meta';
+import { metaT } from '../i18n';
 
 export const loader = ({ request }) => loadOrgList(request, 'association');
 
-export const meta = ({ matches, location }) =>
-  pageMeta(matches, {
-    title: 'Associations',
-    description:
-      'Video game related associations around you and all over the world.',
+export const meta = ({ matches, location }) => {
+  const t = metaT(matches);
+  return pageMeta(matches, {
+    title: t('nav.associations'),
+    description: t('associations.metaDescription'),
     path: location.pathname,
   });
+};
 
 const Associations = () => (
   <OrgListPage type="association" data={useLoaderData()} />

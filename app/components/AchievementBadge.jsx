@@ -15,6 +15,7 @@ import {
   LuSearch,
   LuSprout,
 } from 'react-icons/lu';
+import { formatNumber, useLanguage, useT } from '../i18n';
 
 // Each achievement's emblem (#377), by its key in utils/missions.
 const ICONS = {
@@ -102,7 +103,10 @@ export const Medal = ({ achievement, locked = false, size = 'md', celebrate = fa
  * and with `progress` (from achievementProgress) the locked ones too, each
  * with how far there is to go.
  */
-const AchievementShelf = ({ achievements, size = 'md', celebrate = false, ...rest }) => (
+const AchievementShelf = ({ achievements, size = 'md', celebrate = false, ...rest }) => {
+  const t = useT();
+  const language = useLanguage();
+  return (
   <Grid
     as="ul"
     listStyleType="none"
@@ -112,6 +116,11 @@ const AchievementShelf = ({ achievements, size = 'md', celebrate = false, ...res
   >
     {achievements.map((achievement, index) => {
       const locked = achievement.earned === false;
+      const name = t(`achievement.${achievement.key}`);
+      const progress = {
+        value: formatNumber(language, achievement.value ?? 0),
+        target: formatNumber(language, achievement.target),
+      };
       return (
         <Stack as="li" key={achievement.key} align="center" textAlign="center" gap={1.5}>
           <Medal
@@ -122,13 +131,13 @@ const AchievementShelf = ({ achievements, size = 'md', celebrate = false, ...res
             delay={index * 120}
           />
           <Text fontWeight="semibold" fontSize="sm" lineHeight="1.3" color={locked ? 'muted' : undefined}>
-            {achievement.name}
+            {name}
           </Text>
           <Text fontSize="xs" color="muted" lineHeight="1.3">
-            {achievement.description}
+            {t(`achievement.${achievement.key}.description`)}
           </Text>
           <Text srOnly>
-            {TIERS[achievement.tier]?.label} badge{locked ? ', not earned yet' : ''}
+            {t(locked ? 'achievement.lockedBadge' : 'achievement.badge', { tier: t(`tier.${achievement.tier}`) })}
           </Text>
           {locked && achievement.target > 1 && (
             <Box w="80%">
@@ -136,14 +145,14 @@ const AchievementShelf = ({ achievements, size = 'md', celebrate = false, ...res
                 size="xs"
                 value={achievement.value}
                 max={achievement.target}
-                aria-label={`${achievement.name}: ${achievement.value} of ${achievement.target}`}
+                aria-label={`${name}: ${t('achievement.progress', progress)}`}
               >
                 <Progress.Track>
                   <Progress.Range />
                 </Progress.Track>
               </Progress.Root>
               <Text fontSize="2xs" color="muted" mt={0.5} fontVariantNumeric="tabular-nums">
-                {achievement.value.toLocaleString('en')} of {achievement.target.toLocaleString('en')}
+                {t('achievement.progress', progress)}
               </Text>
             </Box>
           )}
@@ -151,6 +160,7 @@ const AchievementShelf = ({ achievements, size = 'md', celebrate = false, ...res
       );
     })}
   </Grid>
-);
+  );
+};
 
 export default AchievementShelf;

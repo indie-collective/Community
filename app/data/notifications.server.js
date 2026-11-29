@@ -15,9 +15,8 @@ import {
   opportunities,
   organizations,
 } from '../db/schema.js';
-import { formatMilestoneDate, milestoneLabel } from '../utils/gameTimeline';
 import { noticesFor } from '../utils/notifications';
-import { ORG_STATUSES, orgTypeLabel } from '../utils/orgTypes';
+import { noticeText } from '../utils/noticeText';
 import { eventPath, gamePath, orgPath } from '../utils/slug';
 
 export { FOLLOW_TYPES };
@@ -94,7 +93,10 @@ export async function listFollowing(personId) {
 // ---------------------------------------------------------------------------
 // Telling followers
 
-// A notice's message and address, from the records it refers to.
+// A notice's message (a message key and its values, and its English text)
+// and address, from the records it refers to.
+const written = (key, values, path) => ({ key, values, message: noticeText('en', { key, values }), path });
+
 function describe(notice, names) {
   const { refs } = notice;
   const game = names.game.get(refs.game);
@@ -103,50 +105,49 @@ function describe(notice, names) {
   const opportunity = names.opportunity.get(refs.opportunity);
   switch (notice.kind) {
     case 'new_org':
-      return org && {
-        message: `New ${orgTypeLabel(org.type).toLowerCase()} in ${countryNames[org.countryCode] ?? org.countryCode}: ${org.name}`,
-        path: orgPath(org),
-      };
+      return org && written(`notice.new_org.${org.type}`, { country: org.countryCode, org: org.name }, orgPath(org));
     case 'org_status':
-      return org && { message: `${org.name} is now ${ORG_STATUSES[refs.status]?.label.toLowerCase() ?? refs.status}`, path: orgPath(org) };
+      return org && written(`notice.org_status.${refs.status}`, { org: org.name }, orgPath(org));
     case 'org_game':
-      return org && game && {
-        message: refs.role === 'publisher' ? `${org.name} published ${game.name}` : `${org.name} made ${game.name}`,
-        path: gamePath(game),
-      };
+      return (
+        org &&
+        game &&
+        written(refs.role === 'publisher' ? 'notice.org_game.publisher' : 'notice.org_game.made', { org: org.name, game: game.name }, gamePath(game))
+      );
     case 'game_publisher':
-      return org && game && { message: `${game.name} has a new publisher: ${org.name}`, path: gamePath(game) };
+      return org && game && written('notice.game_publisher', { game: game.name, org: org.name }, gamePath(game));
     case 'game_milestone':
-      return game && {
-        message: `${game.name}: ${milestoneLabel(refs.milestone.kind)} (${formatMilestoneDate(
-          new Date(refs.milestone.date),
-          refs.milestone.date_precision
-        )})`,
-        path: gamePath(game),
-      };
+      return (
+        game &&
+        written(
+          'notice.game_milestone',
+          {
+            game: game.name,
+            milestone: refs.milestone.kind,
+            date: new Date(refs.milestone.date).toISOString(),
+            precision: refs.milestone.date_precision,
+          },
+          gamePath(game)
+        )
+      );
     case 'game_event':
-      return game && event && { message: `${game.name} will be at ${event.name}`, path: eventPath(event) };
+      return game && event && written('notice.game_event', { game: game.name, event: event.name }, eventPath(event));
     case 'event_game':
-      return game && event && { message: `${event.name}: ${game.name} will be there`, path: eventPath(event) };
+      return game && event && written('notice.event_game', { event: event.name, game: game.name }, eventPath(event));
     case 'new_event':
-      return event && {
-        message: `New event in ${countryNames[event.countryCode] ?? event.countryCode}: ${event.name}`,
-        path: eventPath(event),
-      };
+      return event && written('notice.new_event', { country: event.countryCode, event: event.name }, eventPath(event));
     case 'org_event':
-      return org && event && { message: `${org.name} hosts ${event.name}`, path: eventPath(event) };
+      return org && event && written('notice.org_event', { org: org.name, event: event.name }, eventPath(event));
     case 'event_changed': {
       if (!event) return null;
+      if (refs.canceled) return written('notice.event_canceled', { event: event.name }, eventPath(event));
       const what = refs.fields.some((f) => ['starts_at', 'ends_at', 'time_zone'].includes(f)) ? ['dates'] : [];
       if (refs.fields.some((f) => !['starts_at', 'ends_at', 'time_zone', 'status'].includes(f))) what.push('place');
-      return {
-        message: refs.canceled ? `${event.name} was canceled` : `${event.name} changed: new ${what.join(' and ') || 'status'}`,
-        path: eventPath(event),
-      };
+      return written('notice.event_changed', { event: event.name, what: what.length ? what : ['status'] }, eventPath(event));
     }
     case 'opportunity': {
       const by = org ?? game ?? event;
-      return opportunity && by && { message: `${by.name} posted: ${opportunity.title}`, path: `/opportunities#${opportunity.id}` };
+      return opportunity && by && written('notice.opportunity', { by: by.name, title: opportunity.title }, `/opportunities#${opportunity.id}`);
     }
     default:
       return null;
@@ -229,8 +230,8 @@ const DAY = 24 * HOUR;
 export async function sendEventReminders(now = new Date()) {
   let sent = 0;
   for (const [ahead, when] of [
-    [7 * DAY, 'in a week'],
-    [DAY, 'tomorrow'],
+    [7 * DAY, 'week'],
+    [DAY, 'day'],
   ]) {
     const starting = await db
       .select()
@@ -252,7 +253,7 @@ export async function sendEventReminders(now = new Date()) {
       const rows = people.map((personId) => ({
         personId,
         kind: 'event_reminder',
-        data: { message: `${event.name} starts ${when}`, path: eventPath(event) },
+        data: written(`notice.reminder.${when}`, { event: event.name }, eventPath(event)),
       }));
       for (let i = 0; i < rows.length; i += 20) await db.insert(notifications).values(rows.slice(i, i + 20));
       sent += rows.length;
@@ -273,7 +274,7 @@ export async function countUnread(personId) {
   return value;
 }
 
-/** A person's latest notifications: `{ id, kind, message, path, created_at, read }`. */
+/** A person's latest notifications: `{ id, kind, message, key, values, path, created_at, read }`. */
 export async function listNotifications(personId, { limit = 100 } = {}) {
   const rows = await db
     .select()
@@ -285,6 +286,9 @@ export async function listNotifications(personId, { limit = 100 } = {}) {
     id: row.id,
     kind: row.kind,
     message: row.data.message,
+    // Its message key and values, to write it in the reader's language.
+    key: row.data.key,
+    values: row.data.values,
     path: row.data.path,
     created_at: row.createdAt,
     read: Boolean(row.readAt),

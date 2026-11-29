@@ -40,7 +40,7 @@ export function translate(language, key, values = {}) {
 /** A number in the language's way: 1,234 or 1 234. */
 export const formatNumber = (language, n) =>
   // Plain spaces: ICU's no-break ones differ between server and browser.
-  n.toLocaleString(language).replace(/[\u00a0\u202f]/g, ' ');
+  typeof n === 'number' ? n.toLocaleString(language).replace(/[\u00a0\u202f]/g, ' ') : String(n ?? '');
 
 /** Names as a list in the language's way: "A, B and C", "A, B et C". */
 export const formatList = (language, items, type = 'conjunction') =>

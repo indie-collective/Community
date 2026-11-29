@@ -7,7 +7,8 @@ import { Page, PageHeader, Section } from '../components/Page';
 import { countGaps, memberStats } from '../data/missions.server';
 import isAuthenticated from '../utils/isAuthenticated.server';
 import { pageMeta } from '../utils/meta';
-import { GAPS, KIND_LABELS, MISSION_SIZE } from '../utils/missions';
+import { GAPS, MISSION_SIZE } from '../utils/missions';
+import { formatNumber, metaT, useLanguage, useT } from '../i18n';
 
 // Fact-finding missions (#339): choose what to help with.
 export const loader = async ({ request }) => {
@@ -16,38 +17,42 @@ export const loader = async ({ request }) => {
   return { counts, stats, signedIn: Boolean(currentUser) };
 };
 
-export const meta = ({ matches, location }) =>
-  pageMeta(matches, {
-    title: 'Help complete the map',
-    description: 'Fact-finding missions: fill in what the indie scene directory is missing, ten records at a time.',
+export const meta = ({ matches, location }) => {
+  const t = metaT(matches);
+  return pageMeta(matches, {
+    title: t('add.missions'),
+    description: t('missions.metaDescription'),
     path: location.pathname,
   });
+};
 
 const Missions = () => {
   const { counts, stats, signedIn } = useLoaderData();
+  const t = useT();
+  const language = useLanguage();
   return (
     <Page>
       <PageHeader
-        title="Help complete the map"
-        description={`Fact-finding missions: ${MISSION_SIZE} records missing the same thing, one at a time. Fill in what you can find, skip what you can't, flag what's wrong.`}
+        title={t('add.missions')}
+        description={t('missions.description', { size: MISSION_SIZE })}
       />
       {stats && (
         <HStack gap={6} mb={{ base: 6, md: 8 }} wrap="wrap" data-testid="my-stats">
           <Text>
-            <b>{stats.points}</b> points
+            <b>{formatNumber(language, stats.points)}</b> {t('profile.points', { count: stats.points })}
           </Text>
           <Text>
-            <b>{stats.records}</b> records completed
+            <b>{formatNumber(language, stats.records)}</b> {t('profile.completed', { count: stats.records })}
           </Text>
         </HStack>
       )}
       {stats && (
         // Every badge, and how far there is to go for those not earned (#377).
         <Section
-          title="Your badges"
+          title={t('missions.badges')}
           aside={
             <Text color="muted" fontSize="sm">
-              {stats.achievements.length} of {stats.progress.length} earned
+              {t('missions.earned', { earned: stats.achievements.length, total: stats.progress.length })}
             </Text>
           }
         >
@@ -55,28 +60,32 @@ const Missions = () => {
         </Section>
       )}
       {Object.entries(GAPS).map(([kind, gaps]) => (
-        <Section key={kind} title={KIND_LABELS[kind]}>
+        <Section key={kind} title={t(`missionKind.${kind}`)}>
           <Grid templateColumns={['1fr', 'repeat(2, 1fr)', 'repeat(3, 1fr)']} gap={3}>
             {gaps
               .filter((gap) => counts[kind][gap.key] > 0)
               .map((gap) => (
                 <Stack key={gap.key} p={4} borderWidth="1px" borderRadius="card" gap={2}>
                   <Heading as="h3" size="sm">
-                    Missing: {gap.label.toLowerCase()}
+                    {t('missions.missing', { what: t(`gap.${kind}.${gap.key}`).toLocaleLowerCase(language) })}
                   </Heading>
                   <Text fontSize="sm" color="muted">
-                    {counts[kind][gap.key].toLocaleString('en')} to find · {gap.weight} {gap.weight === 1 ? 'point' : 'points'} each
+                    {t('missions.toFind', { count: counts[kind][gap.key] })} ·{' '}
+                    {t('missions.pointsEach', { count: gap.weight })}
                   </Text>
                   <Box>
                     {signedIn ? (
                       <Button asChild size="sm">
-                        <Link to={`/missions/${kind}/${gap.key}?start=${Date.now()}`} aria-label={`Start: ${KIND_LABELS[kind]} missing ${gap.label.toLowerCase()}`}>
-                          Start
+                        <Link to={`/missions/${kind}/${gap.key}?start=${Date.now()}`} aria-label={t('missions.startLabel', {
+                            kind: t(`missionKind.${kind}`),
+                            what: t(`gap.${kind}.${gap.key}`).toLocaleLowerCase(language),
+                          })}>
+                          {t('missions.start')}
                         </Link>
                       </Button>
                     ) : (
                       <Button asChild size="sm" variant="outline">
-                        <Link to="/signin">Sign in to start</Link>
+                        <Link to="/signin">{t('missions.signIn')}</Link>
                       </Button>
                     )}
                   </Box>

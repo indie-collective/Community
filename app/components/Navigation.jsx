@@ -169,7 +169,7 @@ const Navigation = () => {
           w={isMobile ? '100%' : 'auto'}
           justifyContent={isMobile ? 'space-between' : 'center'}
         >
-          Admin
+          {t('admin.menu')}
           <LuChevronDown />
         </Button>
       </Menu.Trigger>
@@ -177,28 +177,28 @@ const Navigation = () => {
         <Menu.Positioner>
           <Menu.Content>
             <Menu.Item value="item-0" asChild cursor="pointer">
-              <Link to="/admin/users">Users</Link>
+              <Link to="/admin/users">{t('admin.users')}</Link>
             </Menu.Item>
             <Menu.Item value="item-1" asChild cursor="pointer">
-              <Link to="/admin/changes">Moderation</Link>
+              <Link to="/admin/changes">{t('admin.moderation')}</Link>
             </Menu.Item>
             <Menu.Item value="item-2" asChild cursor="pointer">
-              <Link to="/admin/missing">Missing</Link>
+              <Link to="/admin/missing">{t('admin.missing')}</Link>
             </Menu.Item>
             <Menu.Item value="item-3" asChild cursor="pointer">
-              <Link to="/admin/tags">Tags</Link>
+              <Link to="/admin/tags">{t('admin.tags')}</Link>
             </Menu.Item>
             <Menu.Item value="item-4" asChild cursor="pointer">
-              <Link to="/admin/duplicates">Duplicates</Link>
+              <Link to="/admin/duplicates">{t('admin.duplicates')}</Link>
             </Menu.Item>
             <Menu.Item value="item-5" asChild cursor="pointer">
-              <Link to="/admin/bluesky">Bluesky summary</Link>
+              <Link to="/admin/bluesky">{t('admin.bluesky')}</Link>
             </Menu.Item>
             <Menu.Item value="item-6" asChild cursor="pointer">
-              <Link to="/admin/sources">Sources</Link>
+              <Link to="/admin/sources">{t('admin.sources')}</Link>
             </Menu.Item>
             <Menu.Item value="item-7" asChild cursor="pointer">
-              <Link to="/admin/flags">Feature flags</Link>
+              <Link to="/admin/flags">{t('admin.flags')}</Link>
             </Menu.Item>
           </Menu.Content>
         </Menu.Positioner>

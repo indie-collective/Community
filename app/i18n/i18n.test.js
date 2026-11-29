@@ -48,3 +48,20 @@ it('names countries and lists in the language', () => {
   expect(countryName('fr', undefined)).toBeUndefined();
   expect(formatList('fr', ['Motion Twin', 'Evil Empire'])).toBe('Motion Twin et Evil Empire');
 });
+
+it('writes notifications in the reader’s language, and old ones as they were stored', async () => {
+  const { noticeText } = await import('../utils/noticeText');
+  const milestone = {
+    key: 'notice.game_milestone',
+    values: { game: 'Tunic', milestone: 'released', date: '2022-03-16T00:00:00.000Z', precision: 'day' },
+  };
+  expect(noticeText('en', milestone)).toBe('Tunic: Released (16 March 2022)');
+  expect(noticeText('fr', milestone)).toBe('Tunic : Sorti (16 mars 2022)');
+  const changed = { key: 'notice.event_changed', values: { event: 'Stunfest', what: ['dates', 'place'] } };
+  expect(noticeText('en', changed)).toBe('Stunfest changed: new dates and place');
+  expect(noticeText('fr', changed)).toBe('Stunfest a changé : nouvelles dates et nouveau lieu');
+  expect(noticeText('fr', { key: 'notice.new_org.studio', values: { country: 'JP', org: 'Pixel' } })).toBe(
+    'Nouveau studio (Japon) : Pixel'
+  );
+  expect(noticeText('fr', { message: 'Pixel made Tunic' })).toBe('Pixel made Tunic');
+});
