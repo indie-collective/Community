@@ -1,5 +1,6 @@
 import { Box, Text } from '@chakra-ui/react';
 import { LuX } from 'react-icons/lu';
+import { formatNumber, useLanguage } from '../i18n';
 
 /**
  * A tag, round, in sentence case. When it filters it's a toggle: give it
@@ -17,6 +18,7 @@ const Chip = ({
   children,
   ...rest
 }) => {
+  const language = useLanguage();
   const small = size === 'sm';
   const toggle = pressed !== undefined;
   if (onRemove) pressed = true;
@@ -46,7 +48,7 @@ const Chip = ({
       {children}
       {count != null && (
         <Text as="span" color={pressed ? 'onPop' : 'muted'} fontWeight="400">
-          {count.toLocaleString('en')}
+          {formatNumber(language, count)}
         </Text>
       )}
       {onRemove && (

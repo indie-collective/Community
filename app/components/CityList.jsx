@@ -1,6 +1,7 @@
 import { Box, Flex, List, Text } from '@chakra-ui/react';
 
 import Empty from './Empty';
+import { useT } from '../i18n';
 
 // A country's biggest cities as a ranked list with the studio/association
 // split (#258), for countries the map can't show.
@@ -8,14 +9,12 @@ import Empty from './Empty';
 const STUDIO = 'brand';
 const ASSOCIATION = 'lilac';
 
-const plural = (n, one, many = `${one}s`) =>
-  `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
-
 const CityList = ({ cities, limit = 10 }) => {
+  const t = useT();
   const listed = cities.slice(0, limit);
   const most = listed[0]?.count ?? 0;
   if (listed.length === 0) {
-    return <Empty>No studios or associations here yet</Empty>;
+    return <Empty>{t('cityList.empty')}</Empty>;
   }
   return (
     <List.Root listStyle="none" gap={3} maxW="44rem">
@@ -32,8 +31,8 @@ const CityList = ({ cities, limit = 10 }) => {
             </Text>
             <Text whiteSpace="nowrap" fontSize="sm" color="muted">
               {[
-                city.studios && plural(city.studios, 'studio'),
-                city.associations && plural(city.associations, 'association'),
+                city.studios && t('search.count.studio', { count: city.studios }),
+                city.associations && t('search.count.association', { count: city.associations }),
               ]
                 .filter(Boolean)
                 .join(', ')}

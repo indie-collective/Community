@@ -10,19 +10,16 @@ import EventCard from '../components/EventCard';
 import VenueCard from '../components/VenueCard';
 import SearchMatch from '../components/SearchMatch';
 import { Page, PageHeader, Section } from '../components/Page';
+import { formatNumber, metaT, useLanguage, useT } from '../i18n';
 
 // The kinds of results, in the order the page shows them (#306).
+// Their names are `search.kind.<kind>`; "8 games" is `search.count.<kind>`.
 const KINDS = [
-  { kind: 'game', label: 'Games', one: 'game', Card: GameCard },
-  { kind: 'studio', label: 'Studios', one: 'studio', Card: OrgCard },
-  {
-    kind: 'association',
-    label: 'Associations',
-    one: 'association',
-    Card: OrgCard,
-  },
-  { kind: 'event', label: 'Events', one: 'event', Card: EventCard },
-  { kind: 'venue', label: 'Venues', one: 'venue', Card: VenueCard },
+  { kind: 'game', Card: GameCard },
+  { kind: 'studio', Card: OrgCard },
+  { kind: 'association', Card: OrgCard },
+  { kind: 'event', Card: EventCard },
+  { kind: 'venue', Card: VenueCard },
 ];
 const PREVIEW_SIZE = 6;
 const PAGE_SIZE = 24;
@@ -50,14 +47,17 @@ export const loader = async ({ request }) => {
   };
 };
 
-export const meta = ({ data }) => [
-  {
-    title: data?.q
-      ? `“${data.q}” | Search | Indie Collective`
-      : 'Search | Indie Collective',
-  },
-  { name: 'robots', content: 'noindex' },
-];
+export const meta = ({ data, matches }) => {
+  const t = metaT(matches);
+  return [
+    {
+      title: data?.q
+        ? `${t('search.quoted', { q: data.q })} | ${t('nav.search')} | Indie Collective`
+        : `${t('nav.search')} | Indie Collective`,
+    },
+    { name: 'robots', content: 'noindex' },
+  ];
+};
 
 const searchHref = ({ q, kind, page }) => {
   const params = new URLSearchParams({ q });
@@ -66,17 +66,16 @@ const searchHref = ({ q, kind, page }) => {
   return `/search?${params}`;
 };
 
-const plural = (count, one) =>
-  `${count.toLocaleString('en')} ${one}${count === 1 ? '' : 's'}`;
-
 // All, Games, Studios, Associations, Events, with how many each has.
 const Tabs = ({ q, kind, counts }) => {
+  const t = useT();
+  const language = useLanguage();
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
-  const tabs = [{ kind: null, label: 'All', count: total }].concat(
-    KINDS.map((k) => ({ ...k, count: counts[k.kind] }))
+  const tabs = [{ kind: null, label: t('home.all'), count: total }].concat(
+    KINDS.map((k) => ({ ...k, label: t(`search.kind.${k.kind}`), count: counts[k.kind] }))
   );
   return (
-    <HStack as="nav" aria-label="Kinds of results" wrap="wrap" gap={2} mb={6}>
+    <HStack as="nav" aria-label={t('search.kinds')} wrap="wrap" gap={2} mb={6}>
       {tabs.map((tab) => {
         const current = tab.kind === kind;
         return (
@@ -96,7 +95,7 @@ const Tabs = ({ q, kind, counts }) => {
             >
               {tab.label}{' '}
               <Text as="span" fontWeight="normal">
-                {tab.count.toLocaleString('en')}
+                {formatNumber(language, tab.count)}
               </Text>
             </Link>
           </Button>
@@ -126,32 +125,33 @@ const Results = ({ kind, records }) => {
 };
 
 const Pages = ({ q, kind, page, count }) => {
+  const t = useT();
   const pages = Math.ceil(count / PAGE_SIZE);
   if (pages <= 1) return null;
   return (
-    <HStack as="nav" aria-label="Pages" justify="center" gap={4} mt={8}>
+    <HStack as="nav" aria-label={t('search.pages')} justify="center" gap={4} mt={8}>
       <Button asChild variant="outline" size="sm" disabled={page <= 1}>
         {page > 1 ? (
           <Link to={searchHref({ q, kind, page: page - 1 })} rel="prev">
-            <LuChevronLeft /> Previous
+            <LuChevronLeft /> {t('search.previous')}
           </Link>
         ) : (
           <span>
-            <LuChevronLeft /> Previous
+            <LuChevronLeft /> {t('search.previous')}
           </span>
         )}
       </Button>
       <Text color="muted">
-        Page {page} of {pages}
+        {t('search.pageOf', { page, pages })}
       </Text>
       <Button asChild variant="outline" size="sm" disabled={page >= pages}>
         {page < pages ? (
           <Link to={searchHref({ q, kind, page: page + 1 })} rel="next">
-            Next <LuChevronRight />
+            {t('search.next')} <LuChevronRight />
           </Link>
         ) : (
           <span>
-            Next <LuChevronRight />
+            {t('search.next')} <LuChevronRight />
           </span>
         )}
       </Button>
@@ -159,22 +159,24 @@ const Pages = ({ q, kind, page, count }) => {
   );
 };
 
-const NoResults = ({ q }) => (
+const NoResults = ({ q }) => {
+  const t = useT();
+  return (
   <Box py={10} textAlign="center">
     <Text fontSize="xl" mb={2}>
-      Nothing matches “{q}”.
+      {t('search.nothing', { q })}
     </Text>
     <Text color="muted" mb={6}>
-      Every word has to match the start of a word: try fewer or shorter words.
+      {t('search.hint')}
     </Text>
     <Text fontWeight="semibold" mb={3}>
-      Know one we're missing?
+      {t('search.missing')}
     </Text>
     <HStack justify="center" wrap="wrap" gap={2}>
       {[
-        ['/games/create', 'Add a game'],
-        ['/orgs/create', 'Add a studio or association'],
-        ['/events/create', 'Add an event'],
+        ['/games/create', t('lists.games.add')],
+        ['/orgs/create', t('home.addOrg')],
+        ['/events/create', t('lists.events.add')],
       ].map(([to, label]) => (
         <Button key={to} variant="outline" size="sm" asChild>
           <Link to={to}>
@@ -185,17 +187,19 @@ const NoResults = ({ q }) => (
       ))}
     </HStack>
   </Box>
-);
+  );
+};
 
 const SearchPage = () => {
   const { q, kind, page, counts, results } = useLoaderData();
+  const t = useT();
 
   if (!counts) {
     return (
       <Page>
         <PageHeader
-          title="Search"
-          description="Find games, studios, associations and events by name, place, tag or studio, from the search box above."
+          title={t('nav.search')}
+          description={t('search.description')}
         />
       </Page>
     );
@@ -206,7 +210,7 @@ const SearchPage = () => {
 
   return (
     <Page>
-      <PageHeader title={`Results for “${q}”`} mb={4} />
+      <PageHeader title={t('search.resultsFor', { q })} mb={4} />
       <Tabs q={q} kind={kind} counts={counts} />
 
       {total === 0 ? (
@@ -214,7 +218,7 @@ const SearchPage = () => {
       ) : current ? (
         counts[kind] === 0 ? (
           <Text color="muted">
-            No {current.label.toLowerCase()} match “{q}”.
+            {t(`search.none.${current.kind}`, { q })}
           </Text>
         ) : (
           <>
@@ -226,12 +230,12 @@ const SearchPage = () => {
         KINDS.filter((k) => counts[k.kind] > 0).map((k) => (
           <Section
             key={k.kind}
-            title={k.label}
+            title={t(`search.kind.${k.kind}`)}
             count={counts[k.kind]}
-            countLabel={counts[k.kind] === 1 ? k.one : `${k.one}s`}
+            countLabel={t(`search.word.${k.kind}`, { count: counts[k.kind] })}
             {...(counts[k.kind] > results[k.kind].length && {
               to: searchHref({ q, kind: k.kind }),
-              linkLabel: `See all ${plural(counts[k.kind], k.one)}`,
+              linkLabel: t('search.seeAll', { what: t(`search.count.${k.kind}`, { count: counts[k.kind] }) }),
             })}
           >
             <Results kind={k.kind} records={results[k.kind]} />

@@ -1,11 +1,11 @@
 import { Box, Link as ChakraLink, Stack, Text } from '@chakra-ui/react';
-import { formatDistanceToNow } from 'date-fns';
 import { useLoaderData } from 'react-router';
 
 import Link from '../components/Link';
 import { Page, PageHeader } from '../components/Page';
 import { listNotifications, markAllRead } from '../data/notifications.server';
 import isAuthenticated from '../utils/isAuthenticated.server';
+import { metaT, timeAgo, useLanguage, useT } from '../i18n';
 
 // What happened to what a member follows (#343). Seen once shown.
 export const loader = async ({ request }) => {
@@ -15,19 +15,21 @@ export const loader = async ({ request }) => {
   return { notifications };
 };
 
-export const meta = () => [{ title: 'Notifications' }];
+export const meta = ({ matches }) => [{ title: metaT(matches)('nav.notifications') }];
 
 const Notifications = () => {
   const { notifications } = useLoaderData();
+  const t = useT();
+  const language = useLanguage();
   return (
     <Page>
       <PageHeader
-        title="Notifications"
-        description="What happened to the games, studios, associations, events and countries you follow."
+        title={t('nav.notifications')}
+        description={t('notifications.description')}
       />
       {notifications.length === 0 ? (
         <Text color="muted">
-          Nothing yet. Follow games, studios, events or countries from their pages to hear about them here.
+          {t('notifications.empty')}
         </Text>
       ) : (
         <Stack gap={0} as="ul" listStyleType="none" m={0} p={0}>
@@ -45,7 +47,7 @@ const Notifications = () => {
                 <Link to={notification.path}>{notification.message}</Link>
               </ChakraLink>
               <Text fontSize="sm" color="muted" fontWeight="normal">
-                {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
+                {timeAgo(language, notification.created_at)}
               </Text>
             </Box>
           ))}

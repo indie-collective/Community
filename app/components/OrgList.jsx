@@ -4,6 +4,7 @@ import { useFetcher, useLocation } from 'react-router';
 
 import OrgCard from './OrgCard';
 import Reveal from './Reveal';
+import { useT } from '../i18n';
 
 /**
  * The grid of org cards for the studios and associations lists, and a
@@ -18,6 +19,7 @@ const OrgList = ({
 }) => {
   const location = useLocation();
   const fetcher = useFetcher();
+  const t = useT();
   // Pages loaded before the one the fetcher holds now.
   const [loaded, setLoaded] = useState([]);
 
@@ -59,7 +61,7 @@ const OrgList = ({
             loading={fetcher.state === 'loading'}
             variant="outline"
           >
-            Load more
+            {t('lists.loadMore')}
           </Button>
         </Center>
       )}

@@ -7,6 +7,7 @@ import isAuthenticated from '../utils/isAuthenticated.server';
 import { pageMeta } from '../utils/meta';
 import { FILES, LICENCE } from '../utils/openData';
 import getOrigin from '../utils/origin.server';
+import { metaT, useT } from '../i18n';
 
 // Open data (#304): the weekly exports, their licence and their fields.
 export const loader = async ({ request }) => {
@@ -20,64 +21,68 @@ export const action = async ({ request }) => {
   return publishExport({ origin: getOrigin(request) });
 };
 
-export const meta = ({ matches, location }) =>
-  pageMeta(matches, {
-    title: 'Open data',
-    description:
-      "Download the community's indie games, studios, associations and events, as CSV and JSON, under the ODbL.",
+export const meta = ({ matches, location }) => {
+  const t = metaT(matches);
+  return pageMeta(matches, {
+    title: t('data.title'),
+    description: t('data.metaDescription'),
     path: location.pathname,
   });
+};
+
+// A file's messages: `data.<file without .csv or _>` and `….<column>`.
+const fileKey = (file) => `data.${file.replace('.csv', '').replace(/_/g, '')}`;
 
 const size = (bytes) => (bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`);
 
 const OpenData = () => {
   const { exports, isAdmin } = useLoaderData();
   const navigation = useNavigation();
+  const t = useT();
+  // The JSON file's name goes in the sentence as code.
+  const [zipBefore, zipAfter] = t('data.zip', { file: '\u0000' }).split('\u0000');
   const latest = exports.some((file) => file.name.endsWith('.zip'));
   return (
     <Page>
       <PageHeader
-        title="Open data"
-        description="The community's indie games, studios, associations and events, free to reuse. Updated every week."
+        title={t('data.title')}
+        description={t('data.description')}
       />
 
       <Stack gap={3} mb={{ base: 8, md: 10 }} maxW="2xl">
         {latest ? (
           <Stack direction={{ base: 'column', sm: 'row' }} gap={3}>
             <Button asChild>
-              <a href="/data/latest.zip">Download CSV (zip)</a>
+              <a href="/data/latest.zip">{t('data.downloadCsv')}</a>
             </Button>
             <Button asChild variant="outline">
-              <a href="/data/latest.json">Download JSON</a>
+              <a href="/data/latest.json">{t('data.downloadJson')}</a>
             </Button>
           </Stack>
         ) : (
-          <Text color="muted">The first export is on its way: it&apos;s made every Monday.</Text>
+          <Text color="muted">{t('data.firstExport')}</Text>
         )}
         <Text>
-          Under the{' '}
+          {t('data.under')}{' '}
           <ChakraLink href={LICENCE.url} target="_blank" rel="noopener noreferrer">
             {LICENCE.name}
           </ChakraLink>
-          : use it, change it and share it, crediting “{LICENCE.attribution}”, and share what you build from the
-          database under the same licence. Images and descriptions belong to their authors; images are linked, not
-          included.
+          {t('data.licence', { attribution: LICENCE.attribution })}
         </Text>
         <Text color="muted" fontSize="sm">
-          Not included: members, their emails and accounts, the change history, and deleted records. What you add to
-          the site is shared under this licence.
+          {t('data.notIncluded')}
         </Text>
         {isAdmin && (
           <Form method="post">
             <Button type="submit" size="sm" variant="outline" loading={navigation.state !== 'idle'}>
-              Make an export now
+              {t('data.exportNow')}
             </Button>
           </Form>
         )}
       </Stack>
 
       {exports.length > 0 && (
-        <Section title="Every export">
+        <Section title={t('data.every')}>
           <List.Root ps={5}>
             {exports.map((file) => (
               <List.Item key={file.name}>
@@ -91,28 +96,29 @@ const OpenData = () => {
         </Section>
       )}
 
-      <Section title="What's in it">
+      <Section title={t('data.whatsIn')}>
         <Text mb={4}>
-          The zip holds a CSV file per table, linked by IDs, and <Code>community.json</Code> with the same records
-          nested: games with their organisations, tags, events and milestones; events with their hosts and games.
+          {zipBefore}
+          <Code>community.json</Code>
+          {zipAfter}
         </Text>
         <Stack gap={8}>
-          {FILES.map(([file, description, columns]) => (
+          {FILES.map(([file, , columns]) => (
             <Box key={file}>
               <Heading as="h3" size="md" mb={1}>
                 <Code>{file}</Code>
               </Heading>
               <Text color="muted" mb={2}>
-                {description}
+                {t(fileKey(file))}
               </Text>
               <Table.Root size="sm" variant="outline">
                 <Table.Body>
-                  {columns.map(([name, about]) => (
+                  {columns.map(([name]) => (
                     <Table.Row key={name}>
                       <Table.Cell width="12rem">
                         <Code>{name}</Code>
                       </Table.Cell>
-                      <Table.Cell>{about}</Table.Cell>
+                      <Table.Cell>{t(`${fileKey(file)}.${name}`)}</Table.Cell>
                     </Table.Row>
                   ))}
                 </Table.Body>

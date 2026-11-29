@@ -7,6 +7,7 @@ import Chip from './Chip';
 import CountryCombobox from './CountryCombobox';
 import { FilterBar } from './Page';
 import useFeature from '../hooks/useFeature';
+import { useT } from '../i18n';
 
 // Radii for "near me" on the events list (#347), in km.
 export const NEAR_RADII = [25, 50, 100, 250];
@@ -17,6 +18,7 @@ export const NEAR_RADII = [25, 50, 100, 250];
  */
 const NearMe = ({ selected, onChange, without }) => {
   const navigate = useNavigate();
+  const t = useT();
   const [state, setState] = useState('idle');
   if (selected.near) {
     return (
@@ -25,7 +27,7 @@ const NearMe = ({ selected, onChange, without }) => {
         <NativeSelect.Root size="sm" width="auto">
           <NativeSelect.Field
             name="km"
-            aria-label="Distance"
+            aria-label={t('filters.distance')}
             defaultValue={selected.km}
             onChange={onChange}
             borderRadius="control"
@@ -33,7 +35,7 @@ const NearMe = ({ selected, onChange, without }) => {
           >
             {NEAR_RADII.map((km) => (
               <option key={km} value={km}>
-                Within {km} km
+                {t('filters.within', { km })}
               </option>
             ))}
           </NativeSelect.Field>
@@ -42,9 +44,9 @@ const NearMe = ({ selected, onChange, without }) => {
         <Chip
           alignSelf="center"
           onRemove={() => navigate(without('near', 'km'))}
-          removeLabel="Show events anywhere"
+          removeLabel={t('filters.anywhere')}
         >
-          Near you
+          {t('filters.nearYou')}
         </Chip>
       </>
     );
@@ -75,7 +77,7 @@ const NearMe = ({ selected, onChange, without }) => {
       }}
     >
       <LuLocateFixed />
-      {state === 'unavailable' ? 'Location unavailable' : 'Near me'}
+      {state === 'unavailable' ? t('filters.locationUnavailable') : t('filters.nearMe')}
     </Button>
   );
 };
@@ -85,6 +87,7 @@ const Filters = ({ facets, selected, type }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const opportunities = useFeature('opportunities');
+  const t = useT();
 
   // Lists filtered to a city (from a country page, #258) keep the city
   // across the other filters, until it's removed or the country changes.
@@ -121,9 +124,9 @@ const Filters = ({ facets, selected, type }) => {
               alignSelf="center"
               // Inside the form: the × is a plain button, not a submit.
               onRemove={() => navigate(withoutCity())}
-              removeLabel="Show every city"
+              removeLabel={t('filters.everyCity')}
             >
-              In {selected.city}
+              {t('filters.inCity', { city: selected.city })}
             </Chip>
           </>
         )}
@@ -133,13 +136,13 @@ const Filters = ({ facets, selected, type }) => {
             <NativeSelect.Root size="sm" width="auto">
               <NativeSelect.Field
                 name="period"
-                aria-label="When"
+                aria-label={t('filters.when')}
                 defaultValue={selected.period || 'upcoming'}
                 onChange={handleChange}
                 borderRadius="control"
                 width="auto"
               >
-                <option value="upcoming">Upcoming</option>
+                <option value="upcoming">{t('lists.events.upcoming')}</option>
                 {facets.years?.map(({ year }) => (
                   <option key={year} value={year}>
                     {year}
@@ -151,15 +154,15 @@ const Filters = ({ facets, selected, type }) => {
             <NativeSelect.Root size="sm" width="auto">
               <NativeSelect.Field
                 name="where"
-                aria-label="Where"
+                aria-label={t('filters.where')}
                 defaultValue={selected.where ?? ''}
                 onChange={handleChange}
                 borderRadius="control"
                 width="auto"
               >
-                <option value="">In person or online</option>
-                <option value="in_person">In person</option>
-                <option value="online">Online</option>
+                <option value="">{t('filters.inPersonOrOnline')}</option>
+                <option value="in_person">{t('events.inPerson')}</option>
+                <option value="online">{t('events.online')}</option>
               </NativeSelect.Field>
               <NativeSelect.Indicator />
             </NativeSelect.Root>
@@ -175,13 +178,13 @@ const Filters = ({ facets, selected, type }) => {
             <NativeSelect.Root size="sm" width="auto">
               <NativeSelect.Field
                 name="tag"
-                aria-label="Published games tagged"
+                aria-label={t('filters.publishedTagged')}
                 defaultValue={selected.tag ?? ''}
                 onChange={handleChange}
                 borderRadius="control"
                 width="auto"
               >
-                <option value="">Any kind of game</option>
+                <option value="">{t('filters.anyGame')}</option>
                 {facets.tags?.map((tag) => (
                   <option key={tag.id} value={tag.name}>
                     {tag.name} ({tag._count})
@@ -202,7 +205,7 @@ const Filters = ({ facets, selected, type }) => {
                 <Checkbox.Control>
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                <Checkbox.Label>Open to pitches</Checkbox.Label>
+                <Checkbox.Label>{t('opportunityKind.pitches')}</Checkbox.Label>
               </Checkbox.Root>
             )}
           </>
@@ -218,7 +221,7 @@ const Filters = ({ facets, selected, type }) => {
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Checkbox.Label>Has published games</Checkbox.Label>
+              <Checkbox.Label>{t('filters.hasGames')}</Checkbox.Label>
             </Checkbox.Root>
 
             <Checkbox.Root
@@ -230,7 +233,7 @@ const Filters = ({ facets, selected, type }) => {
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Checkbox.Label>Has hosted events</Checkbox.Label>
+              <Checkbox.Label>{t('filters.hasEvents')}</Checkbox.Label>
             </Checkbox.Root>
           </>
         )}

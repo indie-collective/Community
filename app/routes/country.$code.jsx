@@ -26,6 +26,7 @@ import { SubscribeMenu } from '../components/CalendarMenus';
 import FollowButton from '../components/FollowButton';
 import { isFollowing } from '../data/notifications.server';
 import { orgPath } from '../utils/slug';
+import { countryName, formatNumber, metaLanguage, translate, useLanguage, useT } from '../i18n';
 
 // A country page is the overview of its indie scene, for newcomers and
 // peers, and for search (#258). /places is for exploring on a map.
@@ -82,18 +83,21 @@ export const loader = async ({ request, params }) => {
   };
 };
 
-const plural = (n, one, many = `${one}s`) =>
-  `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
-
 export const meta = ({ data, matches, location }) => {
-  if (!data?.country) return [{ title: 'Country not found' }];
-  const { name, counts } = data.country;
+  const language = metaLanguage(matches);
+  const t = (key, values) => translate(language, key, values);
+  if (!data?.country) return [{ title: t('country.notFound') }];
+  const { code, counts } = data.country;
+  const name = countryName(language, code) ?? data.country.name;
   return pageMeta(matches, {
-    title: `Indie game studios and associations in ${name}`,
-    description: `${name}'s indie game scene: ${plural(counts.studios, 'studio')} and ${plural(
-      counts.associations,
-      'association'
-    )} in ${plural(counts.cities, 'city', 'cities')}, ${plural(counts.games, 'game')} made there, and its upcoming events.`,
+    title: t('country.metaTitle', { name }),
+    description: t('country.metaDescription', {
+      name,
+      studios: t('search.count.studio', { count: counts.studios }),
+      associations: t('search.count.association', { count: counts.associations }),
+      cities: t('country.cities', { count: counts.cities }),
+      games: t('search.count.game', { count: counts.games }),
+    }),
     path: location.pathname,
   });
 };
@@ -107,7 +111,9 @@ const MoreLink = ({ to, children }) => (
 // Associations are listed for the cities with the most first; the rest fold.
 const FIRST_CITIES = 12;
 
-const AssociationGroups = ({ groups }) => (
+const AssociationGroups = ({ groups }) => {
+  const t = useT();
+  return (
   <Grid
     templateColumns="repeat(auto-fill, minmax(min(100%, 10rem), 1fr))"
     columnGap={8}
@@ -116,7 +122,7 @@ const AssociationGroups = ({ groups }) => (
     {groups.map(({ city, associations: list }) => (
       <Box key={city ?? '—'}>
         <Text fontWeight="semibold" mb={1}>
-          {city ?? 'Elsewhere'}
+          {city ?? t('country.elsewhere')}
         </Text>
         <Stack as="ul" listStyle="none" gap={0.5}>
           {list.map((association) => (
@@ -130,13 +136,15 @@ const AssociationGroups = ({ groups }) => (
       </Box>
     ))}
   </Grid>
-);
+  );
+};
 
 const CountryPage = () => {
   const { country, currentUser, following } = useLoaderData();
+  const t = useT();
+  const language = useLanguage();
   const {
     code,
-    name,
     counts,
     cities,
     hasMap,
@@ -145,29 +153,20 @@ const CountryPage = () => {
     upcomingEvents,
     venues,
   } = country;
+  const name = countryName(language, code) ?? country.name;
 
   const stats = [
-    [counts.studios, 'studio', 'studios', `/studios?country=${code}`],
-    [
-      counts.associations,
-      'association',
-      'associations',
-      `/associations?country=${code}`,
-    ],
-    [counts.games, 'game', 'games', `/games?country=${code}`],
-    [
-      counts.events,
-      'upcoming event',
-      'upcoming events',
-      `/events?country=${code}`,
-    ],
+    [counts.studios, 'search.word.studio', `/studios?country=${code}`],
+    [counts.associations, 'search.word.association', `/associations?country=${code}`],
+    [counts.games, 'search.word.game', `/games?country=${code}`],
+    [counts.events, 'country.upcomingWord', `/events?country=${code}`],
   ];
 
   return (
     <Page>
       <PageHeader
-        eyebrow="Country"
-        title={`${name}'s indie game scene`}
+        eyebrow={t('country.kind')}
+        title={t('country.title', { name })}
         actions={
           <>
             {currentUser && <FollowButton type="country" id={code} following={following} />}
@@ -187,8 +186,8 @@ const CountryPage = () => {
         gap={3}
         mb={12}
       >
-        {stats.map(([value, one, many, to]) => (
-          <Box as="li" key={many}>
+        {stats.map(([value, word, to]) => (
+          <Box as="li" key={word}>
             <ChakraLink
               asChild
               display="block"
@@ -204,10 +203,10 @@ const CountryPage = () => {
             >
               <Link to={to}>
                 <Text fontSize="3xl" fontWeight="bold" lineHeight="1">
-                  {value.toLocaleString('en')}
+                  {formatNumber(language, value)}
                 </Text>
                 <Text color="muted" mt={1}>
-                  {value === 1 ? one : many}
+                  {t(word, { count: value })}
                 </Text>
               </Link>
             </ChakraLink>
@@ -216,21 +215,21 @@ const CountryPage = () => {
       </SimpleGrid>
 
       {hasMap && cities.some((city) => city.lat != null) ? (
-        <Section title={`Where ${name}'s scene is`}>
+        <Section title={t('country.where', { name })}>
           <CountryMap code={code} name={name} cities={cities} />
         </Section>
       ) : (
-        <Section title="Cities">
+        <Section title={t('country.citiesTitle')}>
           <CityList cities={cities} />
         </Section>
       )}
 
       <Section
-        title="Associations"
+        title={t('nav.associations')}
         aside={
           counts.associations > 0 && (
             <MoreLink to={`/associations?country=${code}`}>
-              All associations in {name}
+              {t('country.allAssociations', { name })}
             </MoreLink>
           )
         }
@@ -242,12 +241,7 @@ const CountryPage = () => {
               // Still in the HTML, for search; only folded away on screen.
               <Box as="details" mt={5}>
                 <Box as="summary" cursor="pointer" textDecoration="underline">
-                  Show associations in{' '}
-                  {plural(
-                    associations.length - FIRST_CITIES,
-                    'more city',
-                    'more cities'
-                  )}
+                  {t('country.moreCities', { count: associations.length - FIRST_CITIES })}
                 </Box>
                 <Box mt={5}>
                   <AssociationGroups
@@ -261,21 +255,21 @@ const CountryPage = () => {
           <Empty
             action={
               currentUser && (
-                <EmptyAction to="/orgs/create?type=association">Add an association</EmptyAction>
+                <EmptyAction to="/orgs/create?type=association">{t('lists.association.add')}</EmptyAction>
               )
             }
           >
-            No associations in {name} yet
+            {t('country.noAssociations', { name })}
           </Empty>
         )}
       </Section>
 
       {recentGames.length > 0 && (
         <Section
-          title={`Games made in ${name}`}
+          title={t('country.games', { name })}
           aside={
             <MoreLink to={`/games?country=${code}`}>
-              All {plural(counts.games, 'game')}
+              {t('country.allGames', { count: counts.games })}
             </MoreLink>
           }
         >
@@ -298,10 +292,10 @@ const CountryPage = () => {
       )}
 
       <Section
-        title="Upcoming events"
+        title={t('atlas.upcomingEvents')}
         aside={
           <MoreLink to={`/events?country=${code}`}>
-            All events in {name}
+            {t('country.allEvents', { name })}
           </MoreLink>
         }
       >
@@ -310,15 +304,15 @@ const CountryPage = () => {
         ) : (
           <Empty
             picture
-            action={currentUser && <EmptyAction to="/events/create">Add an event</EmptyAction>}
+            action={currentUser && <EmptyAction to="/events/create">{t('lists.events.add')}</EmptyAction>}
           >
-            No upcoming events in {name} yet
+            {t('country.noEvents', { name })}
           </Empty>
         )}
       </Section>
 
       {venues.length > 0 && (
-        <Section title="Venues">
+        <Section title={t('venue.venues')}>
           <Grid
             gap={3}
             templateColumns={['1fr', 'repeat(2, 1fr)', 'repeat(3, 1fr)']}

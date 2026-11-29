@@ -1,4 +1,5 @@
 import { Text } from '@chakra-ui/react';
+import { useT } from '../i18n';
 
 // The search index marks matched words with these (data/search.server).
 const START = '\u0002';
@@ -7,7 +8,7 @@ const END = '\u0003';
 // What each field is called, by kind of record (see search_documents).
 // Not tags or places: cards show them.
 const FIELDS = {
-  related: (kind) => ({ game: 'By', event: 'With' })[kind] ?? 'Games',
+  related: (kind) => ({ game: 'search.by', event: 'search.with' })[kind] ?? 'nav.games',
   about: () => null,
 };
 
@@ -31,8 +32,9 @@ export function markedParts(text) {
  * game or bit of description the query found, words marked.
  */
 const SearchMatch = ({ kind, match }) => {
+  const t = useT();
   if (!match || !FIELDS[match.field]) return null;
-  const label = FIELDS[match.field](kind);
+  const label = FIELDS[match.field](kind) && t(FIELDS[match.field](kind));
   return (
     <Text fontSize="sm" color="muted" mt={1} px={1} lineClamp={2}>
       {label && (

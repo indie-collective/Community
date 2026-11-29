@@ -10,6 +10,7 @@ import OrgCard, { OrgCardSkeleton } from '../components/OrgCard';
 import { pageMeta } from '../utils/meta';
 import { Page, PageHeader } from '../components/Page';
 import Reveal from '../components/Reveal';
+import { metaT, useT } from '../i18n';
 
 const PAGE_SIZE = 50;
 
@@ -27,13 +28,14 @@ export const loader = async ({ request }) => {
   return data;
 };
 
-export const meta = ({ matches, location }) =>
-  pageMeta(matches, {
-    title: 'Organizations',
-    description:
-      'Video game related organizations around you and all over the world.',
+export const meta = ({ matches, location }) => {
+  const t = metaT(matches);
+  return pageMeta(matches, {
+    title: t('orgs.metaTitle'),
+    description: t('orgs.metaDescription'),
     path: location.pathname,
   });
+};
 
 const OrgsList = () => {
   // const orgs = useAsyncValue();
@@ -50,18 +52,19 @@ const OrgsList = () => {
 
 const Orgs = () => {
   const { currentUser } = useLoaderData();
+  const t = useT();
 
   return (
     <Page>
       <PageHeader
-        title="Recently added"
-        description="The latest studios and associations on Community."
+        title={t('sort.newest')}
+        description={t('orgs.description')}
         actions={
           currentUser && (
             <Button asChild size="sm">
               <Link to="/orgs/create">
                 <LuPlus />
-                Add a studio or association
+                {t('home.addOrg')}
               </Link>
             </Button>
           )

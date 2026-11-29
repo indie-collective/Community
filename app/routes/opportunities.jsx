@@ -9,6 +9,7 @@ import { requireFeature } from '../data/featureFlags.server';
 import isAuthenticated from '../utils/isAuthenticated.server';
 import { pageMeta } from '../utils/meta';
 import { OPPORTUNITY_KINDS } from '../utils/opportunities';
+import { metaT, useT } from '../i18n';
 
 // Every current opportunity (#345), filtered by kind, country and remote.
 export const loader = async ({ request }) => {
@@ -26,32 +27,35 @@ export const loader = async ({ request }) => {
   return { currentUser, opportunities, facets: { countries }, selected: { kind, country, remote } };
 };
 
-export const meta = ({ matches, location }) =>
-  pageMeta(matches, {
-    title: 'Opportunities',
-    description: 'Jobs, playtests, team-ups and publishers open to pitches, from the indie scene.',
+export const meta = ({ matches, location }) => {
+  const t = metaT(matches);
+  return pageMeta(matches, {
+    title: t('nav.opportunities'),
+    description: t('opportunities.metaDescription'),
     path: location.pathname,
   });
+};
 
 const Opportunities = () => {
   const { opportunities, currentUser, facets, selected } = useLoaderData();
   const submit = useSubmit();
+  const t = useT();
   const change = (event) => submit(event.currentTarget.form);
   return (
     <Page>
       <PageHeader
-        title="Opportunities"
-        description="Jobs, playtests, team-ups, calls for submissions and publishers taking pitches. Post one from your studio's, game's or event's page."
+        title={t('nav.opportunities')}
+        description={t('opportunities.description')}
       />
       <Form method="get">
         <FilterBar>
           <CountryCombobox countries={facets.countries} defaultValue={selected.country} onChange={(form) => submit(form)} />
           <NativeSelect.Root size="sm" width="auto">
-            <NativeSelect.Field name="kind" aria-label="Kind" defaultValue={selected.kind ?? ''} onChange={change} borderRadius="control" width="auto">
-              <option value="">Every kind</option>
-              {OPPORTUNITY_KINDS.map(([value, label]) => (
+            <NativeSelect.Field name="kind" aria-label={t('opportunities.kind')} defaultValue={selected.kind ?? ''} onChange={change} borderRadius="control" width="auto">
+              <option value="">{t('opportunities.everyKind')}</option>
+              {OPPORTUNITY_KINDS.map(([value]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(`opportunityKind.${value}`)}
                 </option>
               ))}
             </NativeSelect.Field>
@@ -62,7 +66,7 @@ const Opportunities = () => {
             <Checkbox.Control>
               <Checkbox.Indicator />
             </Checkbox.Control>
-            <Checkbox.Label>Remote</Checkbox.Label>
+            <Checkbox.Label>{t('opportunity.remote')}</Checkbox.Label>
           </Checkbox.Root>
         </FilterBar>
       </Form>
@@ -70,7 +74,7 @@ const Opportunities = () => {
         <OpportunityList opportunities={opportunities} currentUser={currentUser} />
       ) : (
         <Text color="muted" py={10} textAlign="center">
-          No opportunities like this right now.
+          {t('opportunities.none')}
         </Text>
       )}
     </Page>

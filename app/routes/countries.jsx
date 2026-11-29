@@ -7,6 +7,7 @@ import CountriesTable from '../components/CountriesTable';
 import { pageMeta } from '../utils/meta';
 import { listCountryFacts } from '../data/countries.server';
 import { Page, PageHeader } from '../components/Page';
+import { metaT, useT } from '../i18n';
 
 // Every country with something placed in it, as a periodic table (#258).
 export const loader = async () => {
@@ -23,22 +24,24 @@ export const loader = async () => {
   };
 };
 
-export const meta = ({ matches, location }) =>
-  pageMeta(matches, {
-    title: 'Indie game scenes, country by country',
-    description:
-      'Indie game studios and associations, country by country: where they are, the games they make and their events.',
+export const meta = ({ matches, location }) => {
+  const t = metaT(matches);
+  return pageMeta(matches, {
+    title: t('countries.metaTitle'),
+    description: t('countries.metaDescription'),
     path: location.pathname,
   });
+};
 
 const CountriesPage = () => {
   const { countries } = useLoaderData();
+  const t = useT();
 
   return (
     <Page>
       <PageHeader
-        title="Countries"
-        description="Every country with indie game studios, associations or events, by continent. The number is its rank by studios and associations."
+        title={t('nav.countries')}
+        description={t('countries.description')}
       />
       <CountriesTable countries={countries} />
     </Page>
