@@ -21,10 +21,8 @@ import Link from '../components/Link';
 import Label from '../components/Label';
 
 import isAuthenticated from '../utils/isAuthenticated.server';
-import countryNames from '../assets/countries.json';
 import { getOrganization } from '../data/organizations.server';
 import GameCard from '../components/GameCard';
-import { gameRoleLabel } from '../utils/gameRoles';
 import EventGrid from '../components/EventGrid';
 import PlaceMap from '../components/PlaceMap';
 import usePlaceholder from '../hooks/usePlaceholder';
@@ -43,16 +41,13 @@ import { ReportDuplicate } from '../components/Duplicates';
 import { SubscribeMenu } from '../components/CalendarMenus';
 import { Page, PageHeader, Section } from '../components/Page';
 import { pageMeta, shareImage, summarize } from '../utils/meta';
-import {
-  orgStatusLabel,
-  orgTypeLabel,
-  pinColor,
-} from '../utils/orgTypes';
+import { pinColor } from '../utils/orgTypes';
 import Empty, { EmptyAction } from '../components/Empty';
 import { FaBluesky } from 'react-icons/fa6';
 import { pageRecordId } from '../utils/pageRecord.server';
 import { orgPath } from '../utils/slug';
 import DialogClose from '../components/DialogClose';
+import { metaT, useCountryName, useT } from '../i18n';
 
 export const loader = async ({ request, params }) => {
   // By slug, an old slug or UUID; those redirect to the slug (#209).
@@ -80,18 +75,18 @@ export const loader = async ({ request, params }) => {
 };
 
 export const meta = ({ data, matches }) => {
-  if (!data?.org) return [{ title: 'Organization not found!' }];
+  const t = metaT(matches);
+  if (!data?.org) return [{ title: t('org.notFound') }];
   const { org } = data;
   // Without an "about", describe it from what we know (#196).
-  const kind =
-    org.type === 'association' ? 'Video game association' : 'Video game studio';
+  const kind = t(org.type === 'association' ? 'org.metaAssociation' : 'org.metaStudio');
   const place = [org.location?.city, org.location?.country_code]
     .filter(Boolean)
     .join(', ');
   return pageMeta(matches, {
     title: org.name,
     description:
-      summarize(org.about) || `${kind}${place ? ` in ${place}` : ''}.`,
+      summarize(org.about) || `${place ? t('org.metaIn', { kind, place }) : kind}.`,
     image: shareImage(org.logo, org.name),
     path: orgPath(org),
   });
@@ -101,6 +96,8 @@ const Org = () => {
   const placeholder = usePlaceholder('square');
   const { org, currentUser, opportunities, following, sources } = useLoaderData();
   const { features } = useRouteLoaderData('root') ?? {};
+  const t = useT();
+  const countryName = useCountryName();
 
   const deleteModal = useDisclosure();
   // #346
@@ -160,9 +157,9 @@ const Org = () => {
           mb={0}
           // What kind of page this is, and where (design pass).
           eyebrow={[
-            orgTypeLabel(type),
+            type && t(`orgType.${type}`),
             location &&
-              [location.city, countryNames[location.country_code]]
+              [location.city, countryName(location.country_code)]
                 .filter(Boolean)
                 .join(', '),
           ]
@@ -175,7 +172,7 @@ const Org = () => {
               {currentUser && <FollowButton type="organization" id={id} following={following} />}
               {/* #342: its events in a calendar app. */}
               {entity_event.length > 0 && (
-                <SubscribeMenu label="Events calendar" calendarPath={`${orgPath(org)}/calendar.ics`} />
+                <SubscribeMenu label={t('org.eventsCalendar')} calendarPath={`${orgPath(org)}/calendar.ics`} />
               )}
               {currentUser && (
                 <ActionMenu
@@ -189,7 +186,7 @@ const Org = () => {
         >
           <HStack gap={4} wrap="wrap" fontSize="sm" color="muted">
             {status && status !== 'active' && (
-              <Label tone="neutral">{orgStatusLabel(status)}</Label>
+              <Label tone="neutral">{t(`orgStatus.${status}`)}</Label>
             )}
             {location && (
               <HStack gap={1}>
@@ -201,7 +198,7 @@ const Org = () => {
                     <Link
                       to={`/country/${location.country_code.toLowerCase()}`}
                     >
-                      {countryNames[location.country_code]}
+                      {countryName(location.country_code)}
                     </Link>
                   </ChakraLink>
                 </Text>
@@ -235,7 +232,7 @@ const Org = () => {
           color={pinColor(type)}
           logo={logo}
           label={
-            [location.city, countryNames[location.country_code]]
+            [location.city, countryName(location.country_code)]
               .filter(Boolean)
               .join(', ') || name
           }
@@ -250,12 +247,12 @@ const Org = () => {
       )}
       {[
         // #331: what it published apart from what it made or helped with.
-        ['Games', made],
-        ['Published', published],
+        [t('nav.games'), made],
+        [t('org.publishedTitle'), published],
       ].map(
         ([heading, links]) =>
           links.length > 0 && (
-            <Section key={heading} title={heading} count={links.length} countLabel="games">
+            <Section key={heading} title={heading} count={links.length} countLabel={t('count.games', { count: links.length })}>
               <Grid
                 gap={3}
                 templateColumns={[
@@ -273,7 +270,7 @@ const Org = () => {
                       (role) => role !== 'developer' && role !== 'publisher'
                     ) && (
                       <Text fontSize="sm" color="muted" mt={1}>
-                        {roles.map(gameRoleLabel).join(', ')}
+                        {roles.map((role) => t(`gameRole.${role}`)).join(', ')}
                       </Text>
                     )}
                   </Box>
@@ -283,7 +280,7 @@ const Org = () => {
           )
       )}
       {events.length > 0 && (
-        <Section title="Hosted events" count={events.length} countLabel="events">
+        <Section title={t('org.hostedEvents')} count={events.length} countLabel={t('count.events', { count: events.length })}>
           <EventGrid events={events} />
         </Section>
       )}
@@ -291,13 +288,13 @@ const Org = () => {
       {currentUser && (games.length === 0 || events.length === 0) && (
         <Stack gap={2} mb={{ base: 8, md: 10 }}>
           {games.length === 0 && (
-            <Empty action={<EmptyAction to="/games/create">Add a game</EmptyAction>}>
-              No games yet: add one, then link this organisation from its page
+            <Empty action={<EmptyAction to="/games/create">{t('lists.games.add')}</EmptyAction>}>
+              {t('org.noGames')}
             </Empty>
           )}
           {events.length === 0 && (
-            <Empty action={<EmptyAction to="/events/create">Add an event</EmptyAction>}>
-              No hosted events yet: add one, then add this organisation as an organiser
+            <Empty action={<EmptyAction to="/events/create">{t('lists.events.add')}</EmptyAction>}>
+              {t('org.noEvents')}
             </Empty>
           )}
         </Stack>
@@ -317,23 +314,23 @@ const Org = () => {
               <Dialog.Positioner>
                 <Dialog.Content action={`./delete`} method="post" asChild>
                   <Form>
-                    <Dialog.Header>Delete Organisation</Dialog.Header>
+                    <Dialog.Header>{t('org.deleteTitle')}</Dialog.Header>
                     <DialogClose />
                     <Dialog.Body>
-                      <Text>Do you really want to delete {name}?</Text>
+                      <Text>{t('record.deleteConfirm', { name })}</Text>
                     </Dialog.Body>
                     <Dialog.Footer>
                       <Button
                         type="submit"
                         loading={false}
-                        loadingText="Deleting"
+                        loadingText={t('record.deleting')}
                         colorPalette="red"
                         mr={3}
                       >
-                        Delete
+                        {t('actions.delete')}
                       </Button>
                       <Button variant="ghost" onClick={deleteModal.onClose}>
-                        Cancel
+                        {t('actions.cancel')}
                       </Button>
                     </Dialog.Footer>
                   </Form>
@@ -346,11 +343,11 @@ const Org = () => {
       {/* #345: what it's looking for. */}
       {opportunities && (opportunities.length > 0 || currentUser) && (
         <Section
-          title="Opportunities"
+          title={t('nav.opportunities')}
           aside={
             currentUser && (
               <Button asChild size="sm" variant="outline">
-                <Link to={`/opportunities/new?for=organization:${id}`}>Post an opportunity</Link>
+                <Link to={`/opportunities/new?for=organization:${id}`}>{t('opportunity.post')}</Link>
               </Button>
             )
           }
@@ -358,7 +355,7 @@ const Org = () => {
           {opportunities.length > 0 ? (
             <OpportunityList opportunities={opportunities} currentUser={currentUser} showFor={false} />
           ) : (
-            <Empty>Hiring, looking for playtesters or pitches? Post it here</Empty>
+            <Empty>{t('opportunity.emptyHint')}</Empty>
           )}
         </Section>
       )}
@@ -376,17 +373,18 @@ const Org = () => {
 
 export function ErrorBoundary() {
   const error = useRouteError();
+  const t = useT();
 
   if (isRouteErrorResponse(error)) {
     return (
       <Stack textAlign="center" mt={20}>
-        <Heading>Organization not found!</Heading>
-        <Text>Would you like to create its page?</Text>
+        <Heading>{t('org.notFound')}</Heading>
+        <Text>{t('record.createIt')}</Text>
         <Box mt={10}>
           <Button m="auto" mb={10} size="lg" asChild>
             <Link to="/orgs/create">
               <LuPlus />
-              Add an organization
+              {t('add.organization')}
             </Link>
           </Button>
         </Box>
@@ -394,7 +392,7 @@ export function ErrorBoundary() {
     );
   }
 
-  return <Text>Something went wrong.</Text>;
+  return <Text>{t('error.generic')}</Text>;
 }
 
 export default Org;

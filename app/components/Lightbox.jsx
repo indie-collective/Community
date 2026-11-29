@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import lightboxTransition from '../utils/lightboxTransition';
+import { useT } from '../i18n';
 
 const canTransition = () =>
   typeof document !== 'undefined' &&
@@ -20,6 +21,7 @@ const canTransition = () =>
  * thumbnail the picture goes back to.
  */
 const Lightbox = ({ images, index, onClose }) => {
+  const t = useT();
   const [currentIndex, setCurrentIndex] = useState(index);
   const [isFullscreen, setIsFullscreen] = useState(false);
   // The full-size pictures loaded so far; until then, the thumbnail (already
@@ -146,7 +148,7 @@ const Lightbox = ({ images, index, onClose }) => {
       {...(animate && { animationName: 'fade-in', animationDuration: 'moderate' })}
       role="dialog"
       aria-modal="true"
-      aria-label="Images"
+      aria-label={t('gallery.images')}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
     >
@@ -163,7 +165,7 @@ const Lightbox = ({ images, index, onClose }) => {
           key={animate ? currentIndex : undefined}
           data-lightbox-image=""
           src={src}
-          alt={image.alt || `Image ${currentIndex + 1}`}
+          alt={image.alt || t('gallery.image', { number: currentIndex + 1 })}
           draggable={false}
           // As large as fits, in its own shape, with room for the controls.
           w={`min(92vw, calc((100dvh - 9rem) * ${ratio}))`}
@@ -176,10 +178,10 @@ const Lightbox = ({ images, index, onClose }) => {
         />
       </Box>
 
-      <IconButton {...control} top={4} right={4} onClick={close} ref={closeRef} aria-label="Close Lightbox">
+      <IconButton {...control} top={4} right={4} onClick={close} ref={closeRef} aria-label={t('actions.close')}>
         <LuX />
       </IconButton>
-      <IconButton {...control} top={4} right={16} onClick={toggleFullscreen} aria-label="Toggle Fullscreen">
+      <IconButton {...control} top={4} right={16} onClick={toggleFullscreen} aria-label={t('gallery.fullscreen')}>
         {isFullscreen ? <FaCompress /> : <FaExpand />}
       </IconButton>
 
@@ -192,7 +194,7 @@ const Lightbox = ({ images, index, onClose }) => {
             top="50%"
             transform="translateY(-50%)"
             onClick={handlePrev}
-            aria-label="Previous Image"
+            aria-label={t('gallery.previous')}
           >
             <LuChevronLeft />
           </IconButton>
@@ -203,7 +205,7 @@ const Lightbox = ({ images, index, onClose }) => {
             top="50%"
             transform="translateY(-50%)"
             onClick={handleNext}
-            aria-label="Next Image"
+            aria-label={t('gallery.next')}
           >
             <LuChevronRight />
           </IconButton>

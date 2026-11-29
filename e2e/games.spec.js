@@ -19,9 +19,9 @@ test('clicking a game image opens the lightbox', async ({ page }) => {
   // referenced an undefined Presence, so nothing opened.
   const errors = watchErrors(page);
   await page.locator('main img[alt=""]').first().click();
-  await expect(page.getByRole('button', { name: 'Close Lightbox' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Close Lightbox' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Close', exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

@@ -11,6 +11,7 @@ import { Page, PageHeader, Section } from '../components/Page';
 import { getPublicProfile } from '../data/profiles.server';
 import isAuthenticated from '../utils/isAuthenticated.server';
 import { pageMeta, summarize } from '../utils/meta';
+import { formatNumber, metaT, useLanguage, useT } from '../i18n';
 
 // A member's public page (#341): who they are, the events they go to, and
 // what they've added to the directory.
@@ -23,24 +24,27 @@ export const loader = async ({ request, params }) => {
 
 const fullName = (profile) => profile.first_name ?? '';
 
-export const meta = ({ data, matches }) =>
-  data
+export const meta = ({ data, matches }) => {
+  const t = metaT(matches);
+  return data
     ? pageMeta(matches, {
         title: `${fullName(data.profile)} (@${data.profile.username})`,
         description:
-          summarize(data.profile.about) || `${fullName(data.profile)} on Indie Collective's community directory.`,
+          summarize(data.profile.about) ||
+          t('profile.metaDescription', { name: fullName(data.profile) || `@${data.profile.username}` }),
         image: data.profile.avatar?.url,
         path: `/people/${data.profile.username}`,
         type: 'profile',
       })
-    : [{ title: 'Not found' }];
-
-const KIND_LABELS = { game: 'game', organization: 'studio or association', event: 'event', venue: 'venue' };
+    : [{ title: t('notFound.title') }];
+};
 
 const PersonPage = () => {
   const { profile } = useLoaderData();
   const { username, about, bsky_handle, avatar, since, attending, contributions, own, hidden } = profile;
   const name = fullName(profile);
+  const t = useT();
+  const language = useLanguage();
 
   return (
     <Page>
@@ -48,9 +52,9 @@ const PersonPage = () => {
         <Alert.Root status="info" mb={6}>
           <Alert.Indicator />
           <Alert.Title>
-            Only you can see this page: your profile is hidden.{' '}
+            {t('profile.hidden')}{' '}
             <ChakraLink asChild>
-              <Link to="/profile/edit">Show it</Link>
+              <Link to="/profile/edit">{t('profile.showIt')}</Link>
             </ChakraLink>
           </Alert.Title>
         </Alert.Root>
@@ -64,12 +68,12 @@ const PersonPage = () => {
           mb={0}
           flex="1"
           minW={0}
-          eyebrow={`Member since ${new Date(since).getUTCFullYear()}`}
+          eyebrow={t('profile.memberSince', { year: String(new Date(since).getUTCFullYear()) })}
           title={name || `@${username}`}
           actions={
             own && (
               <ChakraLink asChild fontSize="sm">
-                <Link to="/profile/edit">Edit your profile</Link>
+                <Link to="/profile/edit">{t('profile.edit')}</Link>
               </ChakraLink>
             )
           }
@@ -91,31 +95,34 @@ const PersonPage = () => {
         </Box>
       )}
 
-      <Section title="Contributions">
+      <Section title={t('profile.contributions')}>
         {/* #339: from missions and every edit. */}
         <Box mb={5} data-testid="badges">
           <Text mb={profile.badges.length > 0 ? 4 : 0}>
-            <b>{profile.points}</b> points · <b>{profile.completed}</b> records completed
+            <b>{formatNumber(language, profile.points)}</b> {t('profile.points', { count: profile.points })} ·{' '}
+            <b>{formatNumber(language, profile.completed)}</b> {t('profile.completed', { count: profile.completed })}
           </Text>
           {/* Their badges, as medals (#377). */}
           {profile.badges.length > 0 && <AchievementShelf achievements={profile.badges} />}
         </Box>
         <Text mb={4} data-testid="contribution-counts">
-          Added {contributions.added} {contributions.added === 1 ? 'record' : 'records'} and made{' '}
-          {contributions.edited} {contributions.edited === 1 ? 'edit' : 'edits'}.
+          {t('profile.counts', {
+            added: t('profile.records', { count: contributions.added }),
+            edited: t('profile.edits', { count: contributions.edited }),
+          })}
         </Text>
         {contributions.latest.length > 0 && (
           <List.Root gap={1} ps={5}>
             {contributions.latest.map((change) => (
               <List.Item key={change.id}>
-                {change.operation === 'create' ? 'Added' : 'Edited'} the {KIND_LABELS[change.kind]}{' '}
+                {t(`profile.${change.operation === 'create' ? 'added' : 'edited'}.${change.kind}`)}{' '}
                 <ChakraLink asChild>
                   <Link to={change.path}>{change.name}</Link>
                 </ChakraLink>{' '}
                 <Text as="span" color="muted" fontSize="sm">
-                  on{' '}
+                  {t('profile.on')}{' '}
                   <time dateTime={new Date(change.created_at).toISOString()}>
-                    {new Date(change.created_at).toLocaleDateString('en', {
+                    {new Date(change.created_at).toLocaleDateString(language, {
                       year: 'numeric',
                       month: 'short',
                       day: 'numeric',
@@ -130,17 +137,17 @@ const PersonPage = () => {
       </Section>
 
       {attending.upcoming.length > 0 && (
-        <Section title="Going to">
+        <Section title={t('profile.goingTo')}>
           <EventGrid events={attending.upcoming} />
         </Section>
       )}
       {attending.past.length > 0 && (
-        <Section title="Went to">
+        <Section title={t('profile.wentTo')}>
           <EventGrid events={attending.past} />
         </Section>
       )}
       {attending.upcoming.length === 0 && attending.past.length === 0 && contributions.latest.length === 0 && (
-        <Empty>Nothing to show yet</Empty>
+        <Empty>{t('profile.nothing')}</Empty>
       )}
     </Page>
   );

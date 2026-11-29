@@ -1,4 +1,4 @@
-import { expect, test, watchErrors, waitForHydration, ADMIN, signIn } from './helpers';
+import { expect, test, watchErrors, waitForHydration, ADMIN, MEMBER, signIn } from './helpers';
 
 // #344: the interface in English or French, on the same URLs.
 
@@ -14,6 +14,23 @@ test.describe('a French browser', () => {
     const nav = page.getByRole('navigation', { name: 'Principal' });
     await expect(nav.getByRole('link', { name: 'Événements' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'À propos' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('gets records’ pages in French, down to the months', async ({ page }) => {
+    await signIn(page, MEMBER);
+    const errors = watchErrors(page);
+    await page.goto('/games');
+    await page.locator('main a[href^="/game/"]').first().click();
+    await expect(page.getByRole('heading', { name: 'Fait par' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Chronologie' })).toBeVisible();
+    await expect(page.getByLabel('Mois').locator('option').nth(3)).toHaveText('mars');
+
+    await page.goto('/events');
+    await page.locator('main a[href^="/event/"]').first().click();
+    await expect(page.getByText(/^Événement · /)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Organisateurs' })).toBeVisible();
+    await waitForHydration(page);
     expect(errors).toEqual([]);
   });
 });

@@ -2,7 +2,6 @@ import { Box, Link as ChakraLink, Stack, Text } from '@chakra-ui/react';
 import { LuExternalLink, LuMapPin } from 'react-icons/lu';
 import { useLoaderData } from 'react-router';
 
-import countryNames from '../assets/countries.json';
 import ActionMenu from '../components/ActionMenu';
 import Empty from '../components/Empty';
 import EventGrid from '../components/EventGrid';
@@ -17,6 +16,7 @@ import { pageMeta, summarize } from '../utils/meta';
 import { pinColor } from '../utils/orgTypes';
 import { pageRecordId } from '../utils/pageRecord.server';
 import { venuePath } from '../utils/slug';
+import { countryName, metaLanguage, translate, useLanguage, useT } from '../i18n';
 
 export const loader = async ({ request, params }) => {
   // By slug, an old slug or UUID; those redirect to the slug (#209).
@@ -30,17 +30,22 @@ export const loader = async ({ request, params }) => {
   return { venue, events, currentUser };
 };
 
-const placeOf = (location) =>
-  [location?.city, countryNames[location?.country_code] ?? location?.country_code].filter(Boolean).join(', ');
+const placeOf = (location, language) =>
+  [location?.city, countryName(language, location?.country_code) ?? location?.country_code]
+    .filter(Boolean)
+    .join(', ');
 
 export const meta = ({ data, matches }) => {
-  if (!data?.venue) return [{ title: 'Venue not found!' }];
+  const language = metaLanguage(matches);
+  const t = (key, values) => translate(language, key, values);
+  if (!data?.venue) return [{ title: t('venue.notFound') }];
   const { venue } = data;
-  const place = placeOf(venue.location);
+  const place = placeOf(venue.location, language);
+  const where = place ? `${venue.name}, ${place}` : venue.name;
   return pageMeta(matches, {
-    title: `${venue.name} | Venues`,
+    title: `${venue.name} | ${t('venue.venues')}`,
     shareTitle: venue.name,
-    description: summarize(venue.about) || `Indie game events at ${venue.name}${place ? `, ${place}` : ''}`,
+    description: summarize(venue.about) || t('venue.metaEvents', { where }),
     path: venuePath(venue),
   });
 };
@@ -48,12 +53,14 @@ export const meta = ({ data, matches }) => {
 const Venue = () => {
   const { venue, events, currentUser } = useLoaderData();
   const { id, name, about, site, location } = venue;
-  const place = placeOf(location);
+  const t = useT();
+  const language = useLanguage();
+  const place = placeOf(location, language);
   const address = [location?.street, location?.city].filter(Boolean).join(', ');
   return (
     <Page>
       <PageHeader
-        eyebrow={['Venue', place].filter(Boolean).join(' · ')}
+        eyebrow={[t('venue.kind'), place].filter(Boolean).join(' · ')}
         title={name}
         actions={currentUser && <ActionMenu editLink={`/venue/${id}/edit`} />}
       >
@@ -70,7 +77,7 @@ const Venue = () => {
                     {(location.street || location.city || location.region) && ', '}
                     <ChakraLink asChild>
                       <Link to={`/country/${location.country_code.toLowerCase()}`}>
-                        {countryNames[location.country_code] ?? location.country_code}
+                        {countryName(language, location.country_code) ?? location.country_code}
                       </Link>
                     </ChakraLink>
                   </>
@@ -80,7 +87,7 @@ const Venue = () => {
           )}
           {site && (
             <ChakraLink href={site} target="_blank" rel="noopener noreferrer">
-              Website
+              {t('event.website')}
               <LuExternalLink />
             </ChakraLink>
           )}
@@ -92,21 +99,21 @@ const Venue = () => {
       )}
 
       {about && (
-        <Section title="About" maxW="2xl">
+        <Section title={t('footer.about')} maxW="2xl">
           <Markdown value={about} />
         </Section>
       )}
 
-      <Section title="Upcoming events">
+      <Section title={t('atlas.upcomingEvents')}>
         {events.upcoming.length > 0 ? (
           <EventGrid events={events.upcoming} />
         ) : (
-          <Empty>Nothing planned here for now</Empty>
+          <Empty>{t('venue.nothingPlanned')}</Empty>
         )}
       </Section>
 
       {events.past.length > 0 && (
-        <Section title="Past events">
+        <Section title={t('venue.pastEvents')}>
           <EventGrid events={events.past} />
         </Section>
       )}

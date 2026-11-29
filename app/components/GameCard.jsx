@@ -14,6 +14,7 @@ import Card from './Card';
 import CardLink from './CardLink';
 import TagList from './TagList';
 import { gamePath } from '../utils/slug';
+import { useT } from '../i18n';
 
 export const GameCardSkeleton = () => (
   <Box bg="surface" rounded="card" shadow="raised" p={1.5}>
@@ -69,6 +70,7 @@ function GameCard({
   showStudio = true,
 }) {
   const placeholder = usePlaceholder();
+  const t = useT();
   const { image, imageSrcSet } = gameImage({ images, igdb_game });
   const studio = showStudio ? entities?.[0]?.name : undefined;
 
@@ -110,7 +112,7 @@ function GameCard({
           size="xs"
           rounded="full"
           variant="outline"
-          aria-label={`Remove ${name}`}
+          aria-label={t('actions.removeName', { name })}
           onClick={(e) => {
             e.preventDefault();
             onRemove();

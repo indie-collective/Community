@@ -5,10 +5,10 @@ import { useFetcher } from 'react-router';
 import countryNames from '../assets/countries.json';
 import Link from './Link';
 import Label from './Label';
-import { opportunityKindLabel } from '../utils/opportunities';
+import { useLanguage, useT } from '../i18n';
 
-const endDate = (date) =>
-  new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const endDate = (date, language) =>
+  new Date(date).toLocaleDateString(language, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 /**
  * Opportunities as a list (#345): what, for whom, where, until when, and
@@ -16,6 +16,8 @@ const endDate = (date) =>
  */
 const OpportunityList = ({ opportunities, currentUser, showFor = true }) => {
   const fetcher = useFetcher();
+  const t = useT();
+  const language = useLanguage();
   return (
     <Stack gap={3}>
       {opportunities.map((opportunity) => {
@@ -24,9 +26,9 @@ const OpportunityList = ({ opportunities, currentUser, showFor = true }) => {
         return (
           <Box key={opportunity.id} id={opportunity.id} p={4} borderWidth="1px" borderRadius="card" data-testid="opportunity">
             <HStack gap={2} wrap="wrap" mb={1}>
-              <Label tone="neutral">{opportunityKindLabel(opportunity.kind)}</Label>
+              <Label tone="neutral">{t(`opportunityKind.${opportunity.kind}`)}</Label>
               <Text fontSize="sm" color="muted">
-                Until {endDate(opportunity.ends_at)}
+                {t('opportunity.until', { date: endDate(opportunity.ends_at, language) })}
               </Text>
             </HStack>
             <Text fontWeight="semibold" fontSize="lg">
@@ -47,7 +49,7 @@ const OpportunityList = ({ opportunities, currentUser, showFor = true }) => {
               {opportunity.remote && (
                 <HStack gap={1}>
                   <LuGlobe />
-                  <Text>Remote</Text>
+                  <Text>{t('opportunity.remote')}</Text>
                 </HStack>
               )}
             </HStack>
@@ -60,7 +62,7 @@ const OpportunityList = ({ opportunities, currentUser, showFor = true }) => {
               {opportunity.link && (
                 <Button asChild size="sm">
                   <a href={opportunity.link} target="_blank" rel="noopener noreferrer">
-                    Apply or find out more
+                    {t('opportunity.apply')}
                     <LuExternalLink />
                   </a>
                 </Button>
@@ -74,7 +76,7 @@ const OpportunityList = ({ opportunities, currentUser, showFor = true }) => {
                     fetcher.submit({}, { method: 'post', action: `/opportunities/${opportunity.id}/delete` })
                   }
                 >
-                  Take down
+                  {t('opportunity.takeDown')}
                 </Button>
               )}
             </HStack>

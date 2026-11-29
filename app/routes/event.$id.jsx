@@ -63,22 +63,19 @@ import EventGrid from '../components/EventGrid';
 import { CalendarDate } from '../components/EventCard';
 import JoinEventButton from '../components/JoinEventButton';
 import {
+  GAME_CREATE,
   LinkPicker,
   ORGANIZATION_CREATE,
   describeGame,
 } from '../components/RecordPicker';
-
-// "Add “Salt and Lanterns” as a game".
-const GAME_CREATE = [{ label: (name) => `Add “${name}” as a game` }];
 import ActionMenu from '../components/ActionMenu';
 import { Page, PageHeader, Section } from '../components/Page';
-import countryNames from '../assets/countries.json';
 import { formatEventDate, formatEventRange } from '../utils/eventTime';
 import { pageMeta, shareImage, summarize } from '../utils/meta';
 import Empty from '../components/Empty';
 import { pageRecordId } from '../utils/pageRecord.server';
 import { eventPath, venuePath } from '../utils/slug';
-import { useLanguage } from '../i18n';
+import { metaLanguage, translate, useCountryName, useLanguage, useT } from '../i18n';
 import DialogClose from '../components/DialogClose';
 
 export const loader = async ({ request, params }) => {
@@ -114,22 +111,25 @@ export const loader = async ({ request, params }) => {
 };
 
 export const meta = ({ data, matches }) => {
+  const language = metaLanguage(matches);
+  const t = (key, values) => translate(language, key, values);
   if (!data?.event)
     return [
       {
-        title: 'Event not found!',
+        title: t('event.notFound'),
       },
     ];
   const { event } = data;
-  let description = `Event on ${formatEventDate(event.starts_at, event.time_zone)}`;
-  if (event.location) {
-    const l = event.location;
-    description += ` at ${[event.venue?.name, l.street, l.city, l.region, l.country_code]
-      .filter(Boolean)
-      .join(', ')}`;
-  }
+  const date = formatEventDate(event.starts_at, event.time_zone, { locale: language });
+  const l = event.location;
+  const description = l
+    ? t('event.metaOnAt', {
+        date,
+        place: [event.venue?.name, l.street, l.city, l.region, l.country_code].filter(Boolean).join(', '),
+      })
+    : t('event.metaOn', { date });
   return pageMeta(matches, {
-    title: `${event.name} | Events`,
+    title: `${event.name} | ${t('nav.events')}`,
     shareTitle: event.name,
     description: summarize(event.about) || description,
     image: shareImage(event.cover, event.name),
@@ -142,6 +142,8 @@ const Event = () => {
   const fetcher = useFetcher();
   const placeholder = usePlaceholder();
   const language = useLanguage();
+  const t = useT();
+  const countryName = useCountryName();
 
   const deleteModal = useDisclosure();
   // #346
@@ -178,7 +180,7 @@ const Event = () => {
   const place = location
     ? [
         location.city,
-        countryNames[location.country_code] ?? location.country_code,
+        countryName(location.country_code) ?? location.country_code,
       ]
         .filter(Boolean)
         .join(', ')
@@ -217,9 +219,9 @@ const Event = () => {
       <PageHeader
         // What kind of page this is, and where (design pass).
         eyebrow={[
-          'Event',
-          status === 'canceled' ? 'Canceled' : isPast ? 'Past' : 'Upcoming',
-          place ?? (attendance === 'online' ? 'Online' : null),
+          t('event.kind'),
+          status === 'canceled' ? t('events.canceled') : isPast ? t('event.past') : t('lists.events.upcoming'),
+          place ?? (attendance === 'online' ? t('events.online') : null),
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -253,11 +255,11 @@ const Event = () => {
                   >
                     {isPast
                       ? isGoing
-                        ? 'Went'
-                        : 'I went!'
+                        ? t('event.went')
+                        : t('event.iWent')
                       : isGoing
-                        ? 'Going'
-                        : "Let's go!"}
+                        ? t('event.going')
+                        : t('event.letsGo')}
                   </JoinEventButton>
                 )}
                 <ActionMenu
@@ -289,12 +291,12 @@ const Event = () => {
             <HStack gap={2}>
               <LuGlobe />
               <Text>
-                {attendance === 'online' ? 'Online' : 'Also online'}
+                {attendance === 'online' ? t('events.online') : t('event.alsoOnline')}
                 {onlineUrl && (
                   <>
                     {' · '}
                     <ChakraLink href={onlineUrl} target="_blank" rel="noopener noreferrer">
-                      Join online
+                      {t('event.joinOnline')}
                       <LuExternalLink />
                     </ChakraLink>
                   </>
@@ -322,8 +324,7 @@ const Event = () => {
                 {(location.street || location.city || location.region) && ', '}
                 <ChakraLink asChild>
                   <Link to={`/country/${location.country_code.toLowerCase()}`}>
-                    {countryNames[location.country_code] ??
-                      location.country_code}
+                    {countryName(location.country_code) ?? location.country_code}
                   </Link>
                 </ChakraLink>
               </Text>
@@ -336,7 +337,7 @@ const Event = () => {
               <Button size="sm" variant="outline" asChild>
                 <a href={site} target="_blank" rel="noopener noreferrer">
                   <LuExternalLink />
-                  Website
+                  {t('event.website')}
                 </a>
               </Button>
             )}
@@ -344,7 +345,7 @@ const Event = () => {
               <Button size="sm" asChild>
                 <a href={ticketUrl} target="_blank" rel="noopener noreferrer">
                   <LuTicket />
-                  Tickets
+                  {t('event.tickets')}
                 </a>
               </Button>
             )}
@@ -371,12 +372,10 @@ const Event = () => {
               })}
             </AvatarGroup>
             <Text fontSize="sm" color="muted">
-              {participants.length}{' '}
-              {status === 'canceled'
-                ? 'were attending'
-                : isPast
-                  ? 'went'
-                  : 'attending'}
+              {t(
+                status === 'canceled' ? 'event.wereAttending' : isPast ? 'event.wentCount' : 'event.attending',
+                { count: participants.length }
+              )}
             </Text>
           </HStack>
         )}
@@ -393,7 +392,7 @@ const Event = () => {
           role="status"
         >
           <LuTriangleAlert />
-          <Text fontWeight="semibold">This event was canceled.</Text>
+          <Text fontWeight="semibold">{t('event.wasCanceled')}</Text>
         </HStack>
       )}
 
@@ -408,14 +407,14 @@ const Event = () => {
       )}
 
       {about && (
-        <Section title="About" maxW="2xl">
+        <Section title={t('footer.about')} maxW="2xl">
           <Markdown value={about} />
           <SourceCredit sources={sources} field="about" value={about} />
         </Section>
       )}
 
       {(currentUser || games.length > 0) && (
-        <Section title="Games" count={games.length} countLabel="games">
+        <Section title={t('nav.games')} count={games.length} countLabel={t('count.games', { count: games.length })}>
           <Grid
             gap={4}
             templateColumns={[
@@ -449,11 +448,11 @@ const Event = () => {
           </Grid>
           <Wrap gap={2} mt={games.length > 0 ? 4 : 0}>
             {currentUser && games.length === 0 && (
-              <Empty>Which games were shown here? Add them</Empty>
+              <Empty>{t('event.noGames')}</Empty>
             )}
             {currentUser && (
               <LinkPicker
-                label="Add a game to the event"
+                label={t('event.addGame')}
                 source="/search-game"
                 describe={describeGame}
                 excludedIds={games.map(({ id: gameId }) => gameId)}
@@ -472,7 +471,7 @@ const Event = () => {
       )}
 
       {(currentUser || entities.length > 0) && (
-        <Section title="Organizers">
+        <Section title={t('event.organizers')}>
 
           <Grid
             gap={2}
@@ -498,11 +497,11 @@ const Event = () => {
               />
             ))}
             {currentUser && entities.length === 0 && (
-              <Empty gridColumn="1 / -1">Who organises it? Add a studio or association</Empty>
+              <Empty gridColumn="1 / -1">{t('event.noOrganizers')}</Empty>
             )}
             {currentUser && (
               <LinkPicker
-                label="Add a host to the event"
+                label={t('event.addHost')}
                 source="/search-org"
                 triggerProps={{ alignSelf: 'center', justifySelf: 'flex-start' }}
                 excludedIds={entities.map(({ id: orgId }) => orgId)}
@@ -521,7 +520,7 @@ const Event = () => {
       )}
 
       {editions.length > 1 && (
-        <Section title="Editions">
+        <Section title={t('event.editions')}>
           <List.Root variant="plain" gap={1}>
             {editions.map((edition) => (
               <List.Item key={edition.id}>
@@ -529,7 +528,7 @@ const Event = () => {
                   <Text fontWeight="bold">
                     {edition.name}{' '}
                     <Text as="span" color="muted" fontWeight="normal">
-                      (this one)
+                      ({t('event.thisOne')})
                     </Text>
                   </Text>
                 ) : (
@@ -551,12 +550,12 @@ const Event = () => {
         </Section>
       )}
       {relatedEvents.length > 0 && (
-        <Section title="Related events">
+        <Section title={t('event.related')}>
 
           {relatedEvents.length > 0 ? (
             <EventGrid events={relatedEvents} />
           ) : (
-            <Empty>No related events yet</Empty>
+            <Empty>{t('event.noRelated')}</Empty>
           )}
         </Section>
       )}
@@ -575,23 +574,23 @@ const Event = () => {
               <Dialog.Positioner>
                 <Dialog.Content action={`./delete`} method="post" asChild>
                   <Form>
-                    <Dialog.Header>Delete Event</Dialog.Header>
+                    <Dialog.Header>{t('event.deleteTitle')}</Dialog.Header>
                     <DialogClose />
                     <Dialog.Body>
-                      <Text>Do you really want to delete {name}?</Text>
+                      <Text>{t('record.deleteConfirm', { name })}</Text>
                     </Dialog.Body>
                     <Dialog.Footer>
                       <Button
                         type="submit"
                         loading={false}
-                        loadingText="Deleting"
+                        loadingText={t('record.deleting')}
                         colorPalette="red"
                         mr={3}
                       >
-                        Delete
+                        {t('actions.delete')}
                       </Button>
                       <Button variant="ghost" onClick={deleteModal.onClose}>
-                        Cancel
+                        {t('actions.cancel')}
                       </Button>
                     </Dialog.Footer>
                   </Form>
@@ -604,11 +603,11 @@ const Event = () => {
       {/* #345: what it's looking for. */}
       {opportunities && (opportunities.length > 0 || currentUser) && (
         <Section
-          title="Opportunities"
+          title={t('nav.opportunities')}
           aside={
             currentUser && (
               <Button asChild size="sm" variant="outline">
-                <Link to={`/opportunities/new?for=event:${id}`}>Post an opportunity</Link>
+                <Link to={`/opportunities/new?for=event:${id}`}>{t('opportunity.post')}</Link>
               </Button>
             )
           }
@@ -616,7 +615,7 @@ const Event = () => {
           {opportunities.length > 0 ? (
             <OpportunityList opportunities={opportunities} currentUser={currentUser} showFor={false} />
           ) : (
-            <Empty>Hiring, looking for playtesters or pitches? Post it here</Empty>
+            <Empty>{t('opportunity.emptyHint')}</Empty>
           )}
         </Section>
       )}
@@ -629,17 +628,18 @@ const Event = () => {
 
 export function ErrorBoundary() {
   const error = useRouteError();
+  const t = useT();
 
   if (isRouteErrorResponse(error)) {
     return (
       <Stack textAlign="center" mt={20}>
-        <Heading>Event not found!</Heading>
-        <Text>Would you like to create its page?</Text>
+        <Heading>{t('event.notFound')}</Heading>
+        <Text>{t('record.createIt')}</Text>
         <Box mt={10}>
           <Button m="auto" mb={10} size="lg" asChild>
             <Link to="/events/create">
               <LuPlus />
-              Add an event
+              {t('add.event')}
             </Link>
           </Button>
         </Box>
@@ -647,7 +647,7 @@ export function ErrorBoundary() {
     );
   }
 
-  return <Text>Something went wrong.</Text>;
+  return <Text>{t('error.generic')}</Text>;
 }
 
 export default Event;

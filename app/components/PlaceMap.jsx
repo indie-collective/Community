@@ -5,6 +5,7 @@ import { LuExternalLink, LuMapPin } from 'react-icons/lu';
 import Link from './Link';
 import MapPin from './MapPin';
 import TileMap from './TileMap';
+import { useT } from '../i18n';
 
 // Far enough out to see the city and around it, so people can place the
 // pin (#337): street level showed a few unnamed streets.
@@ -27,6 +28,7 @@ export const placesUrl = ({ latitude, longitude }, id) =>
  * opens OpenStreetMap for directions.
  */
 const PlaceMap = ({ location, id, color, logo, label, address }) => {
+  const t = useT();
   const anchor = [location.latitude, location.longitude];
   return (
     <Box as="figure" mb={{ base: 8, md: 10 }}>
@@ -48,7 +50,7 @@ const PlaceMap = ({ location, id, color, logo, label, address }) => {
       >
         <Link
           to={placesUrl(location, id)}
-          aria-label={`Map of ${label}: open on the places map`}
+          aria-label={t('map.openPlace', { place: label })}
         >
           <TileMap
             defaultWidth={1200}
@@ -89,16 +91,15 @@ const PlaceMap = ({ location, id, color, logo, label, address }) => {
           minHeight="6"
           alignItems="center"
         >
-          View on OpenStreetMap
+          {t('map.viewOnOsm')}
           <LuExternalLink />
         </ChakraLink>
       </Flex>
       <Text fontSize="xs" color="muted" mt={1}>
-        Map ©{' '}
+        {t('map.credit')}{' '}
         <ChakraLink href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
-          OpenStreetMap
-        </ChakraLink>{' '}
-        contributors
+          {t('map.creditLink')}
+        </ChakraLink>
       </Text>
     </Box>
   );

@@ -228,7 +228,7 @@ const SearchPage = () => {
             key={k.kind}
             title={k.label}
             count={counts[k.kind]}
-            countLabel={`${k.one}s`}
+            countLabel={counts[k.kind] === 1 ? k.one : `${k.one}s`}
             {...(counts[k.kind] > results[k.kind].length && {
               to: searchHref({ q, kind: k.kind }),
               linkLabel: `See all ${plural(counts[k.kind], k.one)}`,
