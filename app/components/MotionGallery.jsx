@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import ImageUploader from '../components/ImageUploader';
 import Lightbox from './Lightbox';
 import lightboxTransition from '../utils/lightboxTransition';
+import { useT } from '../i18n';
 
 // The strip's thumbnails are all one height, each as wide as its picture,
 // within limits: a tall one is cropped at 3:5, a very wide one at 12:5.
@@ -61,7 +62,8 @@ function useScrollEnds(ref, deps) {
  * scrolls sideways, each opening the lightbox (#350: buttons, so from the
  * keyboard too). Members describe, remove and add pictures here.
  */
-const MotionGallery = ({ gameId, gameName = 'the game', images, currentUser, fetcher }) => {
+const MotionGallery = ({ gameId, gameName, images, currentUser, fetcher }) => {
+  const t = useT();
   const [selectedIndex, setSelectedIndex] = useState(null);
   const thumbnails = useRef([]);
   const strip = useRef(null);
@@ -109,16 +111,16 @@ const MotionGallery = ({ gameId, gameName = 'the game', images, currentUser, fet
         left={1.5}
         size="2xs"
         variant="subtle"
-        aria-label={`Describe image ${index + 1}`}
-        title={image.alt ? 'Edit the alt text' : 'Add alt text'}
+        aria-label={t('gallery.describe', { number: index + 1 })}
+        title={image.alt ? t('gallery.editAlt') : t('gallery.addAlt')}
         onClick={() => {
-          const alt = window.prompt('What does this image show? (For people who can’t see it.)', image.alt ?? '');
+          const alt = window.prompt(t('gallery.altPrompt'), image.alt ?? '');
           if (alt !== null) {
             fetcher.submit({ id: image.id, alt }, { method: 'post', action: `/game/${gameId}/images/alt` });
           }
         }}
       >
-        {image.alt ? 'Alt ✓' : '+ Alt'}
+        {image.alt ? t('gallery.altDone') : t('gallery.altAdd')}
       </Button>
     );
 
@@ -129,7 +131,7 @@ const MotionGallery = ({ gameId, gameName = 'the game', images, currentUser, fet
         top={1.5}
         right={1.5}
         size="2xs"
-        aria-label={`Remove image ${image.id}`}
+        aria-label={t('gallery.remove', { number: images.indexOf(image) + 1 })}
         rounded="full"
         variant="subtle"
         loading={
@@ -156,7 +158,7 @@ const MotionGallery = ({ gameId, gameName = 'the game', images, currentUser, fet
       display="block"
       w="100%"
       h="100%"
-      aria-label={image.alt ? `${image.alt}: open` : `Open image ${index + 1} of ${gameName}`}
+      aria-label={image.alt ? t('gallery.openAlt', { alt: image.alt }) : t('gallery.open', { number: index + 1, name: gameName ?? '' })}
       cursor="zoom-in"
       borderRadius="control"
       overflow="hidden"
@@ -213,7 +215,7 @@ const MotionGallery = ({ gameId, gameName = 'the game', images, currentUser, fet
           <Box
             as="ul"
             ref={strip}
-            aria-label={`More images of ${gameName}`}
+            aria-label={t('gallery.more', { name: gameName ?? '' })}
             display="flex"
             gap={2}
             overflowX="auto"

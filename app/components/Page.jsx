@@ -10,6 +10,7 @@ import {
 } from '@chakra-ui/react';
 import { useId } from 'react';
 import Link from './Link';
+import { formatNumber, useLanguage, useT } from '../i18n';
 
 /**
  * Every page's column (design pass): the same gutters, and the same space
@@ -88,17 +89,21 @@ export const FilterBar = ({ children, ...rest }) => (
 
 /**
  * A section's title: the h2, and beside it, when given, a muted count read
- * as "8 games". The count stays out of the heading (#197: inside it, the
+ * as "8 games" (`countLabel` the word for that count: "games", or "game"
+ * for one). The count stays out of the heading (#197: inside it, the
  * heading read "Games8"). `big` is the homepage's size.
  */
 export const SectionTitle = ({
   id,
   count,
-  countLabel = 'items',
+  countLabel,
   big = false,
   children,
   ...rest
-}) => (
+}) => {
+  const language = useLanguage();
+  const t = useT();
+  return (
   <HStack gap={2} align="baseline" wrap="wrap" {...rest}>
     <Heading
       as="h2"
@@ -112,13 +117,13 @@ export const SectionTitle = ({
     </Heading>
     {count != null && (
       <Text as="span" color="muted" fontSize={big ? '2xl' : 'lg'}>
-        {count.toLocaleString('en')}
-        {/* "1 game", "8 games": the label is plural, one drops its "s". */}
-        <VisuallyHidden> {count === 1 ? countLabel.replace(/s$/, '') : countLabel}</VisuallyHidden>
+        {formatNumber(language, count)}
+        <VisuallyHidden> {countLabel ?? t('count.items', { count })}</VisuallyHidden>
       </Text>
     )}
   </HStack>
-);
+  );
+};
 
 /**
  * A section of a page: its title with an optional count, an optional line

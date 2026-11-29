@@ -49,6 +49,7 @@ import GameTimeline from '../components/GameTimeline';
 import { pageRecordId } from '../utils/pageRecord.server';
 import { gamePath } from '../utils/slug';
 import DialogClose from '../components/DialogClose';
+import { formatList, metaLanguage, translate, useLanguage, useT } from '../i18n';
 
 export const loader = async ({ request, params, context }) => {
   // By slug, an old slug or UUID; those redirect to the slug (#209).
@@ -77,10 +78,12 @@ export const loader = async ({ request, params, context }) => {
 };
 
 export const meta = ({ data, matches }) => {
+  const language = metaLanguage(matches);
+  const t = (key, values) => translate(language, key, values);
   if (!data?.game)
     return [
       {
-        title: 'Game Not Found',
+        title: t('game.notFoundTitle'),
       },
     ];
   const { game } = data;
@@ -90,13 +93,13 @@ export const meta = ({ data, matches }) => {
     .filter(Boolean);
   const tags = (game.tags ?? []).map((tag) => tag?.name).filter(Boolean);
   const generated = [
-    `Indie game${studios.length ? ` by ${studios.join(', ')}` : ''}`,
-    tags.length ? `tagged ${tags.join(', ')}` : '',
+    studios.length ? t('game.metaBy', { studios: formatList(language, studios) }) : t('game.metaIndie'),
+    tags.length ? t('game.metaTagged', { tags: tags.join(', ') }) : '',
   ]
     .filter(Boolean)
     .join(', ');
   return pageMeta(matches, {
-    title: `${game.name} - Games`,
+    title: `${game.name} - ${t('nav.games')}`,
     shareTitle: game.name,
     description: summarize(game.about) || `${generated}.`,
     image: gameShareImage(game),
@@ -107,6 +110,8 @@ export const meta = ({ data, matches }) => {
 const Game = () => {
   const { game, currentUser, opportunities, following, sources } = useLoaderData();
   const fetcher = useFetcher();
+  const t = useT();
+  const language = useLanguage();
 
   const deleteModal = useDisclosure();
   // #346
@@ -151,9 +156,11 @@ const Game = () => {
   // What kind of page this is, and who made it (design pass).
   const makers = entities.slice(0, 2).map((entity) => entity.name);
   const eyebrow = [
-    'Game',
+    t('game.kind'),
     makers.length > 0 &&
-      `by ${makers.join(' and ')}${entities.length > 2 ? ' and others' : ''}`,
+      t('game.by', {
+        names: formatList(language, entities.length > 2 ? [...makers, t('game.others')] : makers),
+      }),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -217,7 +224,7 @@ const Game = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Visit website
+                  {t('record.visitWebsite')}
                   <LuExternalLink />
                 </ChakraLink>
               </Button>
@@ -226,7 +233,7 @@ const Game = () => {
         )}
       </Grid>
       {(currentUser || entities.length > 0) && (
-        <Section title="Made by">
+        <Section title={t('game.madeBy')}>
           <Grid
             gap={2}
             templateColumns="repeat(auto-fill, minmax(220px, 1fr))"
@@ -267,11 +274,11 @@ const Game = () => {
               />
             ))}
             {currentUser && entities.length === 0 && (
-              <Empty gridColumn="1 / -1">Who made this game? Add a studio or association</Empty>
+              <Empty gridColumn="1 / -1">{t('game.noAuthors')}</Empty>
             )}
             {currentUser && (
               <LinkPicker
-                label="Add an author to the game"
+                label={t('game.addAuthor')}
                 source="/search-org"
                 triggerProps={{ alignSelf: 'center', justifySelf: 'flex-start' }}
                 // Credited again, a studio takes another role (#335): only
@@ -303,7 +310,7 @@ const Game = () => {
         currentUser={currentUser}
       />
       {igdb_game?.videos.length > 0 && (
-        <Section title="Videos">
+        <Section title={t('game.videos')}>
           <Grid
             gap={3}
             templateColumns={[
@@ -347,23 +354,23 @@ const Game = () => {
                   asChild
                 >
                   <Form>
-                    <Dialog.Header>Delete Game</Dialog.Header>
+                    <Dialog.Header>{t('game.deleteTitle')}</Dialog.Header>
                     <DialogClose />
                     <Dialog.Body>
-                      <Text>Do you really want to delete {name}?</Text>
+                      <Text>{t('record.deleteConfirm', { name })}</Text>
                     </Dialog.Body>
                     <Dialog.Footer>
                       <Button
                         type="submit"
                         loading={false}
-                        loadingText="Deleting"
+                        loadingText={t('record.deleting')}
                         colorPalette="red"
                         mr={3}
                       >
-                        Delete
+                        {t('actions.delete')}
                       </Button>
                       <Button variant="ghost" onClick={deleteModal.onClose}>
-                        Cancel
+                        {t('actions.cancel')}
                       </Button>
                     </Dialog.Footer>
                   </Form>
@@ -376,11 +383,11 @@ const Game = () => {
       {/* #345: what it's looking for. */}
       {opportunities && (opportunities.length > 0 || currentUser) && (
         <Section
-          title="Opportunities"
+          title={t('nav.opportunities')}
           aside={
             currentUser && (
               <Button asChild size="sm" variant="outline">
-                <Link to={`/opportunities/new?for=game:${id}`}>Post an opportunity</Link>
+                <Link to={`/opportunities/new?for=game:${id}`}>{t('opportunity.post')}</Link>
               </Button>
             )
           }
@@ -388,7 +395,7 @@ const Game = () => {
           {opportunities.length > 0 ? (
             <OpportunityList opportunities={opportunities} currentUser={currentUser} showFor={false} />
           ) : (
-            <Empty>Hiring, looking for playtesters or pitches? Post it here</Empty>
+            <Empty>{t('opportunity.emptyHint')}</Empty>
           )}
         </Section>
       )}
@@ -401,17 +408,18 @@ const Game = () => {
 
 export function ErrorBoundary() {
   const error = useRouteError();
+  const t = useT();
 
   if (isRouteErrorResponse(error)) {
     return (
       <Stack textAlign="center" mt={20}>
-        <Heading>Game not found!</Heading>
-        <Text>Why not create its page?</Text>
+        <Heading>{t('game.notFound')}</Heading>
+        <Text>{t('record.createIt')}</Text>
         <Box mt={10}>
           <Button m="auto" mb={10} size="lg" asChild>
             <Link to="/games/create">
               <LuPlus />
-              Add game
+              {t('add.game')}
             </Link>
           </Button>
         </Box>
@@ -419,7 +427,7 @@ export function ErrorBoundary() {
     );
   }
 
-  return <Text>Something went wrong.</Text>;
+  return <Text>{t('error.generic')}</Text>;
 }
 
 export default Game;

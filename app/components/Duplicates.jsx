@@ -6,8 +6,14 @@ import Link from './Link';
 import { toaster } from './ui/toaster';
 import useDebounce from '../hooks/useDebounce';
 import DialogClose from './DialogClose';
+import { useT } from '../i18n';
 
-const LABELS = { game: 'game', organization: 'studio or association', event: 'event' };
+// Why a record may be the same (duplicates.server.js).
+const REASONS = {
+  'same website': 'duplicates.sameSite',
+  'same name': 'duplicates.sameName',
+  'similar name': 'duplicates.similarName',
+};
 
 // Likely matches for a name (and website), from /duplicates.
 const useLikely = (kind, name, { site, exclude } = {}) => {
@@ -32,12 +38,13 @@ const useLikely = (kind, name, { site, exclude } = {}) => {
  */
 export const DuplicateHint = ({ kind, name, site }) => {
   const matches = useLikely(kind, name, { site });
+  const t = useT();
   if (matches.length === 0) return null;
   return (
     <Alert.Root status="warning" mt={2} data-testid="duplicate-hint">
       <Alert.Indicator />
       <Alert.Content>
-        <Alert.Title>Is it one of these?</Alert.Title>
+        <Alert.Title>{t('duplicates.oneOfThese')}</Alert.Title>
         <Alert.Description>
           <List.Root ps={4}>
             {matches.map((match) => (
@@ -48,7 +55,7 @@ export const DuplicateHint = ({ kind, name, site }) => {
                   </Link>
                 </ChakraLink>{' '}
                 <Text as="span" color="muted" fontSize="sm">
-                  ({match.reason})
+                  ({t(REASONS[match.reason] ?? 'duplicates.similarName')})
                 </Text>
               </List.Item>
             ))}
@@ -64,9 +71,10 @@ export const ReportDuplicate = ({ kind, id, isOpen, onClose }) => {
   const [query, setQuery] = useState('');
   const matches = useLikely(kind, query, { exclude: id });
   const fetcher = useFetcher();
+  const t = useT();
   useEffect(() => {
     if (fetcher.state === 'idle' && fetcher.data?.flagged) {
-      toaster.create({ title: 'Thanks! An admin will check it.', type: 'success' });
+      toaster.create({ title: t('duplicates.thanks'), type: 'success' });
       onClose();
     }
     // Once per report.
@@ -79,14 +87,14 @@ export const ReportDuplicate = ({ kind, id, isOpen, onClose }) => {
         <Dialog.Positioner>
           <Dialog.Content>
             <Dialog.Header>
-              <Dialog.Title>Report a duplicate</Dialog.Title>
+              <Dialog.Title>{t('actions.duplicate')}</Dialog.Title>
             </Dialog.Header>
             <DialogClose />
             <Dialog.Body>
-              <Text mb={3}>Which {LABELS[kind]} is this the same as?</Text>
+              <Text mb={3}>{t(`duplicates.which.${kind}`)}</Text>
               <Input
-                aria-label={`Search for the same ${LABELS[kind]}`}
-                placeholder="Its name…"
+                aria-label={t(`duplicates.search.${kind}`)}
+                placeholder={t('duplicates.placeholder')}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 mb={3}

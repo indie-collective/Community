@@ -17,23 +17,24 @@ import { useFetcher } from 'react-router';
 import AtlasMark from './AtlasMark';
 import useDebounce from '../hooks/useDebounce';
 import { formatEventDate } from '../utils/eventTime';
-import { orgTypeLabel } from '../utils/orgTypes';
+import { useLanguage, useT } from '../i18n';
 
-// What a row says about a record: its mark, and a line of what and where.
-export const describeOrganization = (org) => ({
+// What a row says about a record: its mark, and a line of what and where,
+// with `t` and `language` the page's.
+export const describeOrganization = (org, { t }) => ({
   icon: <AtlasMark type={org.type} size={14} />,
-  meta: [orgTypeLabel(org.type), org.city].filter(Boolean).join(' · '),
+  meta: [org.type && t(`orgType.${org.type}`), org.city].filter(Boolean).join(' · '),
 });
 
-export const describeGame = () => ({ icon: <LuGamepad2 size={14} />, meta: 'Game' });
+export const describeGame = (game, { t }) => ({ icon: <LuGamepad2 size={14} />, meta: t('game.kind') });
 
-export const describeEvent = (event) => ({
+export const describeEvent = (event, { t, language }) => ({
   icon: <AtlasMark type="event" size={14} />,
   meta: [
-    'Event',
+    t('event.kind'),
     // "Nov 14, 2025" when it's not this year, as dates are everywhere.
     event.starts_at &&
-      formatEventDate(event.starts_at, event.time_zone, { time: false, locale: 'en' }),
+      formatEventDate(event.starts_at, event.time_zone, { time: false, locale: language }),
   ]
     .filter(Boolean)
     .join(' · '),
@@ -41,9 +42,12 @@ export const describeEvent = (event) => ({
 
 // "Add “Pixel” as a studio" and "… as an association".
 export const ORGANIZATION_CREATE = [
-  { type: 'studio', label: (name) => `Add “${name}” as a studio` },
-  { type: 'association', label: (name) => `Add “${name}” as an association` },
+  { type: 'studio', label: (name, t) => t('picker.addStudio', { name }) },
+  { type: 'association', label: (name, t) => t('picker.addAssociation', { name }) },
 ];
+
+// "Add “Salt and Lanterns” as a game".
+export const GAME_CREATE = [{ label: (name, t) => t('picker.addGame', { name }) }];
 
 const NONE = [];
 
@@ -51,7 +55,9 @@ const sameName = (a, b) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLow
 
 /** A record as a row: its mark in a small tile, its name, what and where. */
 export const RecordRow = ({ record, describe }) => {
-  const { icon, meta } = describe(record);
+  const t = useT();
+  const language = useLanguage();
+  const { icon, meta } = describe(record, { t, language });
   return (
     <HStack gap={3} minW={0}>
       <Flex
@@ -94,7 +100,7 @@ const RecordPicker = ({
   source,
   label,
   hideLabel = false,
-  placeholder = 'Search by name',
+  placeholder,
   excludedIds = [],
   describe = describeOrganization,
   createOptions = NONE,
@@ -104,6 +110,7 @@ const RecordPicker = ({
   onClear,
   inputId,
 }) => {
+  const t = useT();
   const [query, setQuery] = useState('');
   const debounced = useDebounce(query, 250);
   const search = useFetcher();
@@ -132,11 +139,13 @@ const RecordPicker = ({
       onCreate && name.length >= 3 && answered && !records.some((r) => sameName(r.name, name))
         ? createOptions.map(({ type, label: say }) => ({
             value: `new:${type ?? ''}`,
-            label: say(name),
+            label: say(name, t),
             create: type ? { name, type } : { name },
           }))
         : [];
     return [...found, ...creating];
+    // t changes with the language, which a page keeps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [records, answered, name, onCreate, createOptions]);
 
   const collection = useMemo(
@@ -169,7 +178,7 @@ const RecordPicker = ({
         >
           <RecordRow record={value} describe={describe} />
           <Button variant="plain" size="sm" textDecoration="underline" onClick={onClear}>
-            Change
+            {t('actions.change')}
           </Button>
         </HStack>
       </Box>
@@ -203,7 +212,7 @@ const RecordPicker = ({
           here, as it bubbles, so the combobox has picked first. */}
       <Combobox.Control onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}>
         <Combobox.Input
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('picker.placeholder')}
           borderRadius="control"
           borderWidth="2px"
           borderColor="brand"
@@ -221,7 +230,7 @@ const RecordPicker = ({
           shadow="lift"
         >
           <Combobox.Empty px={3} py={2} fontSize="sm" color="muted">
-            {answered ? 'Nothing found' : 'Searching'}
+            {answered ? t('picker.nothingFound') : t('picker.searching')}
           </Combobox.Empty>
           {collection.items.map((item, index) => (
             <Box key={item.value}>

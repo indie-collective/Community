@@ -26,8 +26,6 @@ export const milestoneLabel = (kind) =>
 
 export const MAX_NOTE_LENGTH = 140;
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
 /**
  * A milestone's date from a form's year, and optional month (1–12) and day:
  * `{ date, precision }`, `date` the start of that period in UTC, or null
@@ -46,14 +44,22 @@ export function milestoneDate(year, month, day) {
   return { date, precision: 'day' };
 }
 
-/** A date as precisely as it's known: "2021", "March 2021", "14 March 2021". */
-export function formatMilestoneDate(date, precision) {
+// English days come before their month, as in "14 March 2021".
+const dateLocale = (locale) => (locale === 'en' ? 'en-GB' : locale);
+
+/**
+ * A date as precisely as it's known, in `locale`: "2021", "March 2021",
+ * "14 March 2021" ("mars 2021", "14 mars 2021").
+ */
+export function formatMilestoneDate(date, precision, locale = 'en') {
   const value = new Date(date);
-  const year = value.getUTCFullYear();
-  if (precision === 'year') return String(year);
-  const month = MONTHS[value.getUTCMonth()];
-  if (precision === 'month') return `${month} ${year}`;
-  return `${value.getUTCDate()} ${month} ${year}`;
+  if (precision === 'year') return String(value.getUTCFullYear());
+  return new Intl.DateTimeFormat(dateLocale(locale), {
+    timeZone: 'UTC',
+    year: 'numeric',
+    month: 'long',
+    ...(precision === 'month' ? {} : { day: 'numeric' }),
+  }).format(value);
 }
 
 // Whole months from one date to another (UTC), never negative.
@@ -64,14 +70,16 @@ const monthsBetween = (from, to) => {
   return Math.max(0, b.getUTCDate() < a.getUTCDate() ? months - 1 : months);
 };
 
-/** A number of months as "1 year 3 months", "8 months", or "" for none. */
-export function formatDuration(months) {
+const unit = (locale, name, n) =>
+  new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'long' })
+    .format(n)
+    .replace(/[\u00a0\u202f]/g, ' ');
+
+/** A number of months as "1 year 3 months", "8 months" ("1 an 3 mois"), or "" for none. */
+export function formatDuration(months, locale = 'en') {
   const years = Math.floor(months / 12);
   const rest = months % 12;
-  return [
-    years > 0 && `${years} ${years === 1 ? 'year' : 'years'}`,
-    rest > 0 && `${rest} ${rest === 1 ? 'month' : 'months'}`,
-  ]
+  return [years > 0 && unit(locale, 'year', years), rest > 0 && unit(locale, 'month', rest)]
     .filter(Boolean)
     .join(' ');
 }
@@ -118,12 +126,12 @@ export function buildTimeline({ milestones = [], events = [], igdbReleaseDate } 
  * How long the game took from its first step to its release, as "2 years
  * 4 months", or null without both (or when it was released first).
  */
-export function timeToRelease(entries) {
+export function timeToRelease(entries, locale = 'en') {
   const release = entries.find(
     (entry) => entry.type === 'release' || (entry.type === 'milestone' && entry.kind === 'released')
   );
   if (!release || release === entries[0]) return null;
-  return formatDuration(release.since) || null;
+  return formatDuration(release.since, locale) || null;
 }
 
 /** A timeline as lines of text, for the history's before and after. */

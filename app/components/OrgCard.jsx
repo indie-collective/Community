@@ -15,8 +15,8 @@ import countryNames from '../assets/countries.json';
 import Card from './Card';
 import CardLink from './CardLink';
 import Label from './Label';
-import { orgStatusLabel, orgTypeLabel } from '../utils/orgTypes';
-import { GAME_ROLES, gameRoleLabel } from '../utils/gameRoles';
+import { GAME_ROLES } from '../utils/gameRoles';
+import { useT } from '../i18n';
 import { orgPath } from '../utils/slug';
 
 export const OrgCardSkeleton = () => (
@@ -55,6 +55,7 @@ const OrgCard = ({
   ...rest
 }) => {
   const placeholder = usePlaceholder('square');
+  const t = useT();
   const where =
     location &&
     (location.city
@@ -100,7 +101,7 @@ const OrgCard = ({
           size="xs"
           rounded="full"
           variant="outline"
-          aria-label={`Remove ${name}`}
+          aria-label={t('actions.removeName', { name })}
           onClick={(e) => {
             e.preventDefault();
             onRemove();
@@ -126,19 +127,18 @@ const OrgCard = ({
 
         {/* What it is and where, in one line. */}
         <Text fontSize="xs" color="muted" lineClamp={1}>
-          {[orgTypeLabel(type), where].filter(Boolean).join(' · ')}
+          {[type && t(`orgType.${type}`), where].filter(Boolean).join(' · ')}
         </Text>
 
         {status && status !== 'active' && (
           <Label tone="neutral" mt={1}>
-            {orgStatusLabel(status)}
+            {t(`orgStatus.${status}`)}
           </Label>
         )}
 
         {published_count > 0 && (
           <Text fontSize="xs" color="muted">
-            Published {published_count}{' '}
-            {published_count === 1 ? 'game' : 'games'}
+            {t('org.published', { count: published_count })}
           </Text>
         )}
 
@@ -153,17 +153,17 @@ const OrgCard = ({
               zIndex={1}
             >
               <NativeSelect.Field
-                aria-label={`Role of ${name}`}
+                aria-label={t('org.roleOf', { name })}
                 value={involvement}
                 onChange={(event) => onInvolvementChange(event.target.value)}
               >
-                {GAME_ROLES.map(([value, label]) => (
+                {GAME_ROLES.map(([value]) => (
                   <option
                     key={value}
                     value={value}
                     disabled={takenRoles.includes(value)}
                   >
-                    {label}
+                    {t(`gameRole.${value}`)}
                   </option>
                 ))}
               </NativeSelect.Field>
@@ -171,7 +171,7 @@ const OrgCard = ({
             </NativeSelect.Root>
           ) : (
             <Text fontSize="xs" color="muted">
-              {gameRoleLabel(involvement)}
+              {t(`gameRole.${involvement}`)}
             </Text>
           ))}
       </Box>

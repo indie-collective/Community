@@ -433,7 +433,7 @@ test('an event page maps its city with a pin', async ({ page }) => {
     await expect(map.getByTestId('map-pin')).toBeVisible();
     // #322: the address is under it, with the tiles' credit.
     await expect(page.locator('figcaption').getByText(event.city)).toBeVisible();
-    await expect(page.getByRole('link', { name: 'OpenStreetMap', exact: true })).toHaveAttribute('href', /copyright/);
+    await expect(page.getByRole('link', { name: 'OpenStreetMap contributors', exact: true })).toHaveAttribute('href', /copyright/);
     // It opens the places map there, on the event.
     await expect(map).toHaveAttribute('href', `/places?at=${event.latitude},${event.longitude}#${event.id}`);
     await expect(page.getByRole('link', { name: 'View on OpenStreetMap' })).toHaveAttribute(

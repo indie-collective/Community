@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MESSAGES, languageOf, translate } from './index';
+import { MESSAGES, countryName, formatList, languageOf, translate } from './index';
 
 const request = (headers) => new Request('https://community.indieco.xyz/', { headers });
 
@@ -32,4 +32,19 @@ it('fills in values, numbers in the language’s way', () => {
   expect(translate('fr', 'nav.notificationsUnread', { count: 3 })).toBe('Notifications, 3 non lues');
   expect(translate('fr', 'lists.games.description', { count: 1234 })).toContain('1 234');
   expect(translate('en', 'lists.games.description', { count: 1234 })).toContain('1,234');
+});
+
+it('takes the plural form the count needs, by each language’s rules', () => {
+  expect(translate('en', 'count.games', { count: 1 })).toBe('game');
+  expect(translate('en', 'count.games', { count: 0 })).toBe('games');
+  // In French, 0 and 1 are both singular.
+  expect(translate('fr', 'count.games', { count: 0 })).toBe('jeu');
+  expect(translate('fr', 'event.attending', { count: 2 })).toBe('2 participants');
+});
+
+it('names countries and lists in the language', () => {
+  expect(countryName('en', 'de')).toBe('Germany');
+  expect(countryName('fr', 'DE')).toBe('Allemagne');
+  expect(countryName('fr', undefined)).toBeUndefined();
+  expect(formatList('fr', ['Motion Twin', 'Evil Empire'])).toBe('Motion Twin et Evil Empire');
 });

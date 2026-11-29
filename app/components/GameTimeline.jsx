@@ -24,13 +24,16 @@ import {
   buildTimeline,
   formatDuration,
   formatMilestoneDate,
-  milestoneLabel,
   timeToRelease,
 } from '../utils/gameTimeline';
 import { eventPath } from '../utils/slug';
-import { useLanguage } from '../i18n';
+import { useLanguage, useT } from '../i18n';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// The months' short names in `language`, January first.
+const monthNames = (language) =>
+  Array.from({ length: 12 }, (_, i) =>
+    new Intl.DateTimeFormat(language, { month: 'short', timeZone: 'UTC' }).format(Date.UTC(2000, i, 1))
+  );
 
 // When an entry happened, as precisely as it's known.
 const EntryDate = ({ entry }) => {
@@ -41,13 +44,14 @@ const EntryDate = ({ entry }) => {
     </time>
   ) : (
     <time dateTime={entry.date.toISOString().slice(0, { year: 4, month: 7 }[entry.precision] ?? 10)}>
-      {formatMilestoneDate(entry.date, entry.precision)}
+      {formatMilestoneDate(entry.date, entry.precision, language)}
     </time>
   );
 };
 
 // What happened: the milestone, the event (linked) or the release.
 const EntryTitle = ({ entry }) => {
+  const t = useT();
   if (entry.type === 'event') {
     return (
       <ChakraLink asChild fontWeight="semibold">
@@ -55,7 +59,7 @@ const EntryTitle = ({ entry }) => {
       </ChakraLink>
     );
   }
-  return <Text fontWeight="semibold">{entry.type === 'release' ? 'Released' : milestoneLabel(entry.kind)}</Text>;
+  return <Text fontWeight="semibold">{t(`milestone.${entry.type === 'release' ? 'released' : entry.kind}`)}</Text>;
 };
 
 /**
@@ -63,16 +67,18 @@ const EntryTitle = ({ entry }) => {
  * missions (#378), in their own form.
  */
 export const MilestoneFields = ({ children }) => {
+  const t = useT();
+  const language = useLanguage();
   const thisYear = new Date().getUTCFullYear();
   return (
     <Flex gap={2} wrap="wrap" align="flex-end">
       <Field.Root width="auto">
-        <Field.Label fontSize="sm">Step</Field.Label>
+        <Field.Label fontSize="sm">{t('timeline.step')}</Field.Label>
         <NativeSelect.Root size="sm" width="12rem">
           <NativeSelect.Field name="kind" defaultValue="announced">
-            {MILESTONE_KINDS.map(([value, label]) => (
+            {MILESTONE_KINDS.map(([value]) => (
               <option key={value} value={value}>
-                {label}
+                {t(`milestone.${value}`)}
               </option>
             ))}
           </NativeSelect.Field>
@@ -80,15 +86,15 @@ export const MilestoneFields = ({ children }) => {
         </NativeSelect.Root>
       </Field.Root>
       <Field.Root width="6rem" required>
-        <Field.Label fontSize="sm">Year</Field.Label>
+        <Field.Label fontSize="sm">{t('timeline.year')}</Field.Label>
         <Input size="sm" name="year" type="number" min={1970} max={thisYear + 10} required />
       </Field.Root>
       <Field.Root width="auto">
-        <Field.Label fontSize="sm">Month</Field.Label>
+        <Field.Label fontSize="sm">{t('timeline.month')}</Field.Label>
         <NativeSelect.Root size="sm" width="6rem">
           <NativeSelect.Field name="month" defaultValue="">
             <option value="">—</option>
-            {MONTHS.map((month, i) => (
+            {monthNames(language).map((month, i) => (
               <option key={month} value={i + 1}>
                 {month}
               </option>
@@ -98,12 +104,12 @@ export const MilestoneFields = ({ children }) => {
         </NativeSelect.Root>
       </Field.Root>
       <Field.Root width="5rem">
-        <Field.Label fontSize="sm">Day</Field.Label>
+        <Field.Label fontSize="sm">{t('timeline.day')}</Field.Label>
         <Input size="sm" name="day" type="number" min={1} max={31} />
       </Field.Root>
       <Field.Root flex="1" minW="12rem">
-        <Field.Label fontSize="sm">Note</Field.Label>
-        <Input size="sm" name="note" maxLength={MAX_NOTE_LENGTH} placeholder="On Switch, with Raw Fury…" />
+        <Field.Label fontSize="sm">{t('timeline.note')}</Field.Label>
+        <Input size="sm" name="note" maxLength={MAX_NOTE_LENGTH} placeholder={t('timeline.notePlaceholder')} />
       </Field.Root>
       {children}
     </Flex>
@@ -112,6 +118,7 @@ export const MilestoneFields = ({ children }) => {
 
 /** The form members add a milestone with. */
 const AddMilestone = ({ gameId }) => {
+  const t = useT();
   const fetcher = useFetcher();
   const form = useRef(null);
   // Empty again once added: the page reloads its data after the save.
@@ -124,7 +131,7 @@ const AddMilestone = ({ gameId }) => {
         <MilestoneFields>
           <Button type="submit" size="sm" loading={fetcher.state !== 'idle'}>
             <LuPlus />
-            Add to timeline
+            {t('timeline.add')}
           </Button>
         </MilestoneFields>
       </Box>
@@ -139,23 +146,25 @@ const AddMilestone = ({ gameId }) => {
  */
 const GameTimeline = ({ gameId, milestones, events, igdbReleaseDate, currentUser }) => {
   const fetcher = useFetcher();
+  const t = useT();
+  const language = useLanguage();
   const entries = buildTimeline({ milestones, events, igdbReleaseDate });
   if (entries.length === 0 && !currentUser) return null;
-  const toRelease = timeToRelease(entries);
+  const toRelease = timeToRelease(entries, language);
 
   return (
     <Section
-      title="Timeline"
+      title={t('timeline.title')}
       aside={
         toRelease && (
           <Text color="muted" fontSize="sm">
-            {toRelease} to release
+            {t('timeline.toRelease', { duration: toRelease })}
           </Text>
         )
       }
     >
       {entries.length === 0 && (
-        <Empty>How did this game come to be? Add when it was announced, in beta, released…</Empty>
+        <Empty>{t('timeline.empty')}</Empty>
       )}
       <Box as="ol" listStyleType="none" m={0} p={0}>
         {entries.map((entry, index) => (
@@ -185,11 +194,11 @@ const GameTimeline = ({ gameId, milestones, events, igdbReleaseDate, currentUser
               </Text>
               {entry.since > 0 && (
                 <Text as="span" fontSize="sm" color="muted">
-                  +{formatDuration(entry.since)}
+                  +{formatDuration(entry.since, language)}
                 </Text>
               )}
               {entry.type === 'release' && (
-                <Label tone="neutral">From IGDB</Label>
+                <Label tone="neutral">{t('timeline.fromIgdb')}</Label>
               )}
             </Flex>
             <Flex gap={2} align="center">
@@ -198,7 +207,7 @@ const GameTimeline = ({ gameId, milestones, events, igdbReleaseDate, currentUser
                 <IconButton
                   size="2xs"
                   variant="ghost"
-                  aria-label={`Remove ${milestoneLabel(entry.kind)} from the timeline`}
+                  aria-label={t('timeline.remove', { step: t(`milestone.${entry.kind}`) })}
                   onClick={() =>
                     fetcher.submit(
                       { id: entry.id },
