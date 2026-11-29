@@ -7,6 +7,7 @@ import Link from '../../components/Link';
 import { PageHeader } from '../../components/Page';
 import { DUPLICATE_KINDS, dismissDuplicate, listSuspectedDuplicates } from '../../data/duplicates.server';
 import isAuthenticated from '../../utils/isAuthenticated.server';
+import { metaT, useT } from '../../i18n';
 
 // Suspected and reported duplicates (#346), to merge or dismiss.
 
@@ -34,12 +35,12 @@ export const action = async ({ request }) => {
   return { dismissed: true };
 };
 
-export const meta = () => [{ title: 'Duplicates - Community Administration' }];
+export const meta = ({ matches }) => [{ title: `${metaT(matches)('admin.duplicates')} - ${metaT(matches)('admin.title')}` }];
 
 const TABS = [
-  ['organization', 'Studios and associations'],
-  ['game', 'Games'],
-  ['event', 'Events'],
+  ['organization', 'missionKind.organization'],
+  ['game', 'missionKind.game'],
+  ['event', 'missionKind.event'],
 ];
 
 const Record = ({ record }) => (
@@ -58,23 +59,24 @@ const Record = ({ record }) => (
 const Duplicates = () => {
   const { kind, pairs } = useLoaderData();
   const navigate = useNavigate();
+  const t = useT();
   return (
     <Box px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
       <PageHeader
-        eyebrow="Admin"
-        title="Duplicates"
-        description="Records that look like the same one, or that members reported. Merge them, or say they're different."
+        eyebrow={t('admin.menu')}
+        title={t('admin.duplicates')}
+        description={t('duplicatesAdmin.description')}
       />
       <Tabs.Root value={kind} onValueChange={({ value }) => navigate(`?kind=${value}`)} mb={4}>
         <Tabs.List>
           {TABS.map(([value, label]) => (
             <Tabs.Trigger key={value} value={value}>
-              {label}
+              {t(label)}
             </Tabs.Trigger>
           ))}
         </Tabs.List>
       </Tabs.Root>
-      {pairs.length === 0 && <Empty>No duplicates to check</Empty>}
+      {pairs.length === 0 && <Empty>{t('duplicatesAdmin.none')}</Empty>}
       <Stack gap={3}>
         {pairs.map(({ a, b, reasons, flagged }) => (
           <Stack
@@ -92,19 +94,19 @@ const Duplicates = () => {
             <HStack gap={1} wrap="wrap">
               {reasons.map((reason) => (
                 <Label key={reason} tone={flagged && reason === 'flagged by a member' ? 'sun' : 'neutral'}>
-                  {reason}
+                  {t(`duplicatesAdmin.reason.${reason.replaceAll(' ', '_')}`)}
                 </Label>
               ))}
             </HStack>
             <HStack>
               <Button asChild size="sm">
-                <Link to={`/admin/duplicates/merge?kind=${kind}&a=${a.id}&b=${b.id}`}>Merge…</Link>
+                <Link to={`/admin/duplicates/merge?kind=${kind}&a=${a.id}&b=${b.id}`}>{t('duplicatesAdmin.merge')}</Link>
               </Button>
               <Form method="post">
                 <input type="hidden" name="a" value={a.id} />
                 <input type="hidden" name="b" value={b.id} />
-                <Button type="submit" size="sm" variant="outline" aria-label={`${a.name} and ${b.name} are different`}>
-                  Not the same
+                <Button type="submit" size="sm" variant="outline" aria-label={t('duplicatesAdmin.differentLabel', { a: a.name, b: b.name })}>
+                  {t('duplicatesAdmin.different')}
                 </Button>
               </Form>
             </HStack>

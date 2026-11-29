@@ -4,6 +4,7 @@ import { Box, Table, Input, Button, NativeSelect } from '@chakra-ui/react';
 import isAuthenticated from '../../utils/isAuthenticated.server'
 import { addTag, deleteTag, listTags, mergeTags } from '../../data/tags.server';
 import { PageHeader } from '../../components/Page';
+import { metaT, useT } from '../../i18n';
 
 export const loader = async ({ request }) => {
   const currentUser = await isAuthenticated(request, true);
@@ -48,26 +49,27 @@ export const action = async ({ request }) => {
   return redirect('/admin/tags');
 };
 
-export const meta = () => [{
-  title: 'Tags - Community Administration'
+export const meta = ({ matches }) => [{
+  title: `${metaT(matches)('admin.tags')} - ${metaT(matches)('admin.title')}`
 }];
 
 const TagsAdmin = () => {
   const { tags } = useLoaderData();
+  const t = useT();
 
   return (
     <Box px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
-      <PageHeader eyebrow="Admin" title="Tags" />
+      <PageHeader eyebrow={t('admin.menu')} title={t('admin.tags')} />
       <Box method="post" mb={5} display="flex" gap={2} asChild><Form>
-          <Input name="name" placeholder="New tag name" />
+          <Input name="name" placeholder={t('tags.newName')} />
           <input type="hidden" name="intent" value="add" />
           <Button type="submit">
-            Add
+            {t('tags.add')}
           </Button>
         </Form></Box>
       <Box method="post" mb={10} display="flex" gap={2} asChild><Form>
           <NativeSelect.Root>
-            <NativeSelect.Field name="fromId" placeholder="Merge from" flex="1">
+            <NativeSelect.Field name="fromId" placeholder={t('tags.mergeFrom')} flex="1">
               {tags.map((tag) => (
                 <option key={tag.id} value={tag.id}>
                   {tag.name}
@@ -77,7 +79,7 @@ const TagsAdmin = () => {
             <NativeSelect.Indicator />
           </NativeSelect.Root>
           <NativeSelect.Root>
-            <NativeSelect.Field name="toId" placeholder="Merge into" flex="1">
+            <NativeSelect.Field name="toId" placeholder={t('tags.mergeInto')} flex="1">
               {tags.map((tag) => (
                 <option key={tag.id} value={tag.id}>
                   {tag.name}
@@ -88,16 +90,16 @@ const TagsAdmin = () => {
           </NativeSelect.Root>
           <input type="hidden" name="intent" value="merge" />
           <Button type="submit">
-            Merge
+            {t('tags.merge')}
           </Button>
         </Form></Box>
       <Table.ScrollArea>
         <Table.Root variant="simple">
-          <Table.Caption>Existing tags ({tags.length})</Table.Caption>
+          <Table.Caption>{t('tags.existing', { count: tags.length })}</Table.Caption>
           <Table.Header>
             <Table.Row>
-              <Table.ColumnHeader>Name</Table.ColumnHeader>
-              <Table.ColumnHeader textAlign='end'>Used by games</Table.ColumnHeader>
+              <Table.ColumnHeader>{t('form.name')}</Table.ColumnHeader>
+              <Table.ColumnHeader textAlign='end'>{t('tags.usedBy')}</Table.ColumnHeader>
               <Table.ColumnHeader></Table.ColumnHeader>
             </Table.Row>
           </Table.Header>
@@ -111,7 +113,7 @@ const TagsAdmin = () => {
                     <input type="hidden" name="tagId" value={tag.id} />
                     <input type="hidden" name="intent" value="delete" />
                     <Button size="sm" variant="outline" type="submit">
-                      Delete
+                      {t('actions.delete')}
                     </Button>
                   </Form>
                 </Table.Cell>
