@@ -12,6 +12,8 @@ import isAuthenticated from '../utils/isAuthenticated.server';
 import { routeRecordId } from '../utils/pageRecord.server';
 import { venuePath } from '../utils/slug';
 import { webUrl } from '../utils/url';
+import { metaT, translate, useT } from '../i18n';
+import { languageOf } from '../i18n/language';
 
 export const loader = async ({ request, params }) => {
   const id = await routeRecordId('venue', params.id);
@@ -44,16 +46,17 @@ export async function action(args) {
     });
     return redirect(venuePath(venue));
   } catch (err) {
-    return { error: await actionErrorMessage(err, 'Updating the venue failed') };
+    return { error: await actionErrorMessage(err, translate(languageOf(request), 'edit.venueFailed')) };
   }
 }
 
-export const meta = ({ data }) => [{ title: `Edit "${data?.venue?.name}" | Venues` }];
+export const meta = ({ data, matches }) => [{ title: metaT(matches)('edit.venueTitle', { name: data?.venue?.name }) }];
 
 const EditVenue = () => {
   const { venue } = useLoaderData();
   const actionData = useActionData();
   const navigation = useNavigation();
+  const t = useT();
   const l = venue.location;
   const [place, setPlace] = useState({
     label: l ? [l.street, l.city, l.region, l.country_code].filter(Boolean).join(', ') : '',
@@ -64,41 +67,41 @@ const EditVenue = () => {
     if (!actionData?.error) return;
     // Deferred: creating a toast while React commits triggers flushSync.
     queueMicrotask(() =>
-      toaster.create({ title: 'Something went wrong', description: actionData.error, type: 'error' })
+      toaster.create({ title: t('error.generic'), description: actionData.error, type: 'error' })
     );
   }, [actionData]);
 
   return (
     <Box maxW="560px" mx="auto" px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
-      <PageHeader title="Edit venue" />
+      <PageHeader title={t('edit.venue')} />
       <Box asChild display="flex" flexDirection="column" gap={5}>
         <Form method="post">
           <Field.Root required>
             <Field.Label htmlFor="name">
-              Name
+              {t('form.name')}
               <Field.RequiredIndicator />
             </Field.Label>
             <Input id="name" name="name" defaultValue={venue.name} />
           </Field.Root>
           <Field.Root>
-            <Field.Label>Location</Field.Label>
+            <Field.Label>{t('form.location')}</Field.Label>
             <PlaceField
               value={place}
               onChange={setPlace}
               onClear={() => setPlace({ label: '', value: null })}
             />
-            <Field.HelperText>A new location also moves its upcoming events, not its past ones.</Field.HelperText>
+            <Field.HelperText>{t('edit.venueMoves')}</Field.HelperText>
           </Field.Root>
           <Field.Root>
-            <Field.Label htmlFor="site">Website</Field.Label>
+            <Field.Label htmlFor="site">{t('event.website')}</Field.Label>
             <Input id="site" name="site" defaultValue={venue.site ?? ''} inputMode="url" />
           </Field.Root>
           <Field.Root>
-            <Field.Label htmlFor="about">About</Field.Label>
+            <Field.Label htmlFor="about">{t('footer.about')}</Field.Label>
             <Textarea id="about" name="about" rows={5} defaultValue={venue.about ?? ''} />
           </Field.Root>
           <Button type="submit" alignSelf="flex-start" loading={navigation.state === 'submitting'}>
-            Submit
+            {t('form.submit')}
           </Button>
         </Form>
       </Box>

@@ -34,6 +34,20 @@ test.describe('a French browser', () => {
     expect(errors).toEqual([]);
   });
 
+  test('gets the add forms in French', async ({ page }) => {
+    await signIn(page, MEMBER);
+    const errors = watchErrors(page);
+    await page.goto('/games/create');
+    await expect(page.getByRole('heading', { name: 'Ajouter un jeu', level: 1 })).toBeVisible();
+    await expect(page.getByLabel('Partir d’un lien')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Envoyer' })).toBeVisible();
+    await page.goto('/events/create');
+    await expect(page.getByLabel('Début')).toBeVisible();
+    await expect(page.getByLabel(/^Fin\b/)).toBeVisible();
+    await waitForHydration(page);
+    expect(errors).toEqual([]);
+  });
+
   test('gets the home page, search and countries in French', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/');

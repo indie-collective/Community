@@ -21,6 +21,8 @@ import { webUrl } from '../utils/url';
 import { eventPath } from '../utils/slug';
 import { routeRecordId } from '../utils/pageRecord.server';
 import { PageHeader } from '../components/Page';
+import { metaT, translate, useT } from '../i18n';
+import { languageOf } from '../i18n/language';
 
 const uuidRegex =
   /^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/i;
@@ -121,19 +123,19 @@ export async function action(args) {
     console.log(err);
 
     const values = data ? Object.fromEntries(data) : {};
-    return { error: await actionErrorMessage(err, 'Updating the event failed'), values };
+    return { error: await actionErrorMessage(err, translate(languageOf(request), 'edit.eventFailed')), values };
   }
 }
 
-export const meta = ({
-  data
-}) => [{
-  title: `Edit "${data.event.name}" | Events`
-}];
+export const meta = ({ data, matches }) => {
+  const t = metaT(matches);
+  return [{ title: t('edit.eventTitle', { name: data.event.name }) }];
+};
 
 const EditEvent = () => {
   const { event } = useLoaderData();
     const navigation = useNavigation();
+    const t = useT();
   const actionData = useActionData();
 
   useEffect(() => {
@@ -142,7 +144,7 @@ const EditEvent = () => {
     // Deferred: creating a toast while React commits triggers flushSync.
     queueMicrotask(() =>
       toaster.create({
-        title: 'Something went wrong',
+        title: t('error.generic'),
         description: actionData?.error,
         type: 'error',
         position: 'bottom-right',
@@ -152,7 +154,7 @@ const EditEvent = () => {
 
   return (
     <Box maxW="560px" mx="auto" px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
-      <PageHeader title="Edit event" />
+      <PageHeader title={t('edit.event')} />
 
       <EventForm
         method="post"

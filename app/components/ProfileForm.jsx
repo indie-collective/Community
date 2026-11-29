@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -20,15 +20,18 @@ import { Form, useFetcher, useSubmit } from 'react-router';
 import debounce from 'lodash.debounce';
 import useMergeRefs from '../hooks/useMergeRefs';
 import ThumbnailFields from './ThumbnailFields';
+import { useLanguage, useT } from '../i18n';
 
 // Last name and About are optional, as at sign-up: null in the database
 // for accounts created without them (#177).
-const validationSchema = yup.object().shape({
-  username: yup.string().required('Username is required'),
-  firstName: yup.string().required('First name is required'),
-  lastName: yup.string().nullable(),
-  about: yup.string().nullable(),
-});
+// Its messages in the page's language.
+const schemaFor = (t) =>
+  yup.object().shape({
+    username: yup.string().required(t('form.required')),
+    firstName: yup.string().required(t('form.required')),
+    lastName: yup.string().nullable(),
+    about: yup.string().nullable(),
+  });
 
 const propTypes = {
   loading: PropTypes.bool,
@@ -45,6 +48,10 @@ const propTypes = {
 // Defaults as parameters: React 19 ignores defaultProps on function components.
 const ProfileForm = ({ loading = false, defaultData = {}, ...rest }) => {
   const avatarRef = useRef();
+  const t = useT();
+  const language = useLanguage();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- t follows the language
+  const validationSchema = useMemo(() => schemaFor(t), [language]);
   const {
     email,
     username,
@@ -100,7 +107,7 @@ const ProfileForm = ({ loading = false, defaultData = {}, ...rest }) => {
             <Avatar.Image src={avatar} />
             <Float placement="bottom-end" offsetX="1" offsetY="1">
               <IconButton
-                aria-label="Edit avatar"
+                aria-label={t('profileForm.editAvatar')}
                 rounded="full"
                 onClick={() => avatarRef.current.click()}
               >
@@ -129,7 +136,7 @@ const ProfileForm = ({ loading = false, defaultData = {}, ...rest }) => {
         <ThumbnailFields name="avatar" file={avatarFile} />
       </Field.Root>
       <Field.Root mb={5}>
-        <Field.Label htmlFor="email">Email</Field.Label>
+        <Field.Label htmlFor="email">{t('form.email')}</Field.Label>
         <Input
           id="email"
           name="email"
@@ -140,7 +147,7 @@ const ProfileForm = ({ loading = false, defaultData = {}, ...rest }) => {
         />
       </Field.Root>
       <Field.Root mb={5}>
-        <Field.Label htmlFor="username">Username</Field.Label>
+        <Field.Label htmlFor="username">{t('profileForm.username')}</Field.Label>
         <InputGroup
           endElement={
             fetcher.data &&
@@ -166,7 +173,7 @@ const ProfileForm = ({ loading = false, defaultData = {}, ...rest }) => {
         </Field.ErrorText>
       </Field.Root>
       <Field.Root mb={5} invalid={errors.firstName} required>
-        <Field.Label htmlFor="firstName">First name<Field.RequiredIndicator /></Field.Label>
+        <Field.Label htmlFor="firstName">{t('profileForm.firstName')}<Field.RequiredIndicator /></Field.Label>
         <Input
           {...register('firstName')}
           id="firstName"
@@ -177,17 +184,17 @@ const ProfileForm = ({ loading = false, defaultData = {}, ...rest }) => {
         </Field.ErrorText>
       </Field.Root>
       <Field.Root mb={5} invalid={errors.lastName}>
-        <Field.Label htmlFor="lastName">Last name</Field.Label>
+        <Field.Label htmlFor="lastName">{t('profileForm.lastName')}</Field.Label>
         <Input {...register('lastName')} id="lastName" placeholder="Jam" />
         <Field.ErrorText>
           {errors.lastName && errors.lastName.message}
         </Field.ErrorText>
       </Field.Root>
       <Field.Root mb={5} invalid={errors.about}>
-        <Field.Label htmlFor="about">About</Field.Label>
+        <Field.Label htmlFor="about">{t('footer.about')}</Field.Label>
         <Textarea
           id="about"
-          placeholder="What's your life like..."
+          placeholder={t('profileForm.aboutPlaceholder')}
           {...register('about')}
           resize="vertical"
           whiteSpace="pre-wrap"
@@ -204,11 +211,10 @@ const ProfileForm = ({ loading = false, defaultData = {}, ...rest }) => {
           <Checkbox.Control>
             <Checkbox.Indicator />
           </Checkbox.Control>
-          <Checkbox.Label>Hide my public profile</Checkbox.Label>
+          <Checkbox.Label>{t('profileForm.hide')}</Checkbox.Label>
         </Checkbox.Root>
         <Field.HelperText>
-          Your public page shows your name, picture, bio, Bluesky, the events you go to and what you added. Your email
-          is never shown.
+          {t('profileForm.hideHelp')}
         </Field.HelperText>
       </Field.Root>
       <Button
@@ -218,7 +224,7 @@ const ProfileForm = ({ loading = false, defaultData = {}, ...rest }) => {
         disabled={loading}
         loading={loading}
       >
-        Save
+        {t('form.save')}
       </Button>
     </Form>
   );

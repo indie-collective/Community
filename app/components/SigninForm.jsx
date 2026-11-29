@@ -4,12 +4,16 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { Input, Button, Field } from '@chakra-ui/react';
 import { Form, useSubmit } from 'react-router';
+import { useMemo } from 'react';
+import { useLanguage, useT } from '../i18n';
 
 
 
-const validationSchema = yup.object().shape({
-  email: yup.string().email().required(),
-});
+// Its messages in the page's language.
+const schemaFor = (t) =>
+  yup.object().shape({
+    email: yup.string().email(t('form.emailInvalid')).required(t('form.required')),
+  });
 
 const propTypes = {
   /** Where it posts: the current page when not given. */
@@ -19,6 +23,10 @@ const propTypes = {
 
 const SigninForm = ({ action, loading }) => {
   const submit = useSubmit();
+  const t = useT();
+  const language = useLanguage();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- t follows the language
+  const validationSchema = useMemo(() => schemaFor(t), [language]);
   const {
     handleSubmit,
     register,
@@ -39,7 +47,7 @@ const SigninForm = ({ action, loading }) => {
       })}
     >
       <Field.Root mb={5} invalid={errors.email} required>
-        <Field.Label htmlFor="email">Email<Field.RequiredIndicator /></Field.Label>
+        <Field.Label htmlFor="email">{t('form.email')}<Field.RequiredIndicator /></Field.Label>
         <Input
           {...register('email')}
           id="email"
@@ -59,7 +67,7 @@ const SigninForm = ({ action, loading }) => {
         loading={loading}
         width="100%"
       >
-        Sign In
+        {t('nav.signIn')}
       </Button>
     </Form>
   );

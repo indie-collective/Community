@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import RecordPicker, { describeEvent } from './RecordPicker';
+import { useT } from '../i18n';
 
 /**
  * The event's previous edition (#203), chosen by searching events by name;
@@ -9,12 +10,13 @@ import RecordPicker, { describeEvent } from './RecordPicker';
  */
 const PreviousEditionPicker = ({ eventId, defaultValue = null }) => {
   const [chosen, setChosen] = useState(defaultValue);
+  const t = useT();
   return (
     <>
       <input type="hidden" name="previous_edition_id" value={chosen?.id ?? ''} />
       <RecordPicker
         source="/search-event"
-        label="Search for the previous edition"
+        label={t('eventForm.searchPrevious')}
         hideLabel
         placeholder="Stunfest 2025…"
         describe={describeEvent}

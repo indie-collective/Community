@@ -18,6 +18,8 @@ import { orgPath } from '../utils/slug';
 import { safeRedirectPath } from '../utils/safeRedirect';
 import { routeRecordId } from '../utils/pageRecord.server';
 import { PageHeader } from '../components/Page';
+import { metaT, translate, useT } from '../i18n';
+import { languageOf } from '../i18n/language';
 
 const uuidRegex =
   /^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/i;
@@ -94,19 +96,19 @@ export async function action(args) {
     console.log(err);
 
     const values = Object.fromEntries(data);
-    return { error: await actionErrorMessage(err, 'Updating the organization failed'), values };
+    return { error: await actionErrorMessage(err, translate(languageOf(request), 'edit.orgFailed')), values };
   }
 }
 
-export const meta = ({
-  data
-}) => [{
-  title: `Edit "${data.org.name}" | Organizations`
-}];
+export const meta = ({ data, matches }) => {
+  const t = metaT(matches);
+  return [{ title: t('edit.orgTitle', { name: data.org.name }) }];
+};
 
 const EditOrg = () => {
   const { org } = useLoaderData();
     const navigation = useNavigation();
+    const t = useT();
   const actionData = useActionData();
 
   useEffect(() => {
@@ -115,7 +117,7 @@ const EditOrg = () => {
     // Deferred: creating a toast while React commits triggers flushSync.
     queueMicrotask(() =>
       toaster.create({
-        title: 'Something went wrong',
+        title: t('error.generic'),
         description: actionData?.error,
         type: 'error',
         position: 'bottom-right',
@@ -125,7 +127,7 @@ const EditOrg = () => {
 
   return (
     <Box maxW="560px" mx="auto" px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
-      <PageHeader title="Edit studio or association" />
+      <PageHeader title={t('edit.org')} />
 
       <OrgForm
         method="post"

@@ -26,6 +26,7 @@ import FollowButton from '../components/FollowButton';
 import { SubscribeMenu } from '../components/CalendarMenus';
 import { useColorMode } from '../components/ui/color-mode';
 import { PageHeader } from '../components/Page';
+import { metaT, useT } from '../i18n';
 
 export const loader = async ({ request }) => {
   const currentUser = await isAuthenticated(request, true);
@@ -40,15 +41,16 @@ export const loader = async ({ request }) => {
   };
 };
 
-export const meta = ({ data }) => [
+export const meta = ({ matches }) => [
   {
-    title: `${data.currentUser.first_name}'s profile`,
+    title: metaT(matches)('profile.yours'),
   },
 ];
 
 const Profile = () => {
   const { colorMode, toggleColorMode } = useColorMode();
   const [searchParams] = useSearchParams();
+  const t = useT();
 
   const { currentUser, calendarPath, following, feedPath } = useLoaderData();
   const {
@@ -64,7 +66,7 @@ const Profile = () => {
 
   return (
     <Box maxW="560px" mx="auto" px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
-      <PageHeader title="Your profile" />
+      <PageHeader title={t('profile.yours')} />
       <Stack
         gap={5}
         borderWidth="1px"
@@ -78,7 +80,7 @@ const Profile = () => {
           <Button asChild>
             <Link to="/profile/edit">
               <LuPencil />
-              Edit
+              {t('actions.edit')}
             </Link>
           </Button>
         </Box>
@@ -98,7 +100,7 @@ const Profile = () => {
           {/* #341 */}
           <Text fontSize="sm" mt={2}>
             <ChakraLink asChild>
-              <Link to={`/people/${username}`}>View your public profile</Link>
+              <Link to={`/people/${username}`}>{t('profile.viewPublic')}</Link>
             </ChakraLink>
           </Text>
         </Box>
@@ -110,7 +112,7 @@ const Profile = () => {
           aria-labelledby="sign-in-methods"
         >
           <Heading as="h4" size="sm" id="sign-in-methods">
-            Sign-in methods
+            {t('profile.signInMethods')}
           </Heading>
           {error && (
             <Alert.Root status="error">
@@ -124,10 +126,10 @@ const Profile = () => {
                 <FaBluesky />
               </Icon>
               <Text>
-                Bluesky is linked
+                {t('profile.blueskyLinked')}
                 {bsky_handle && (
                   <>
-                    {' as '}
+                    {` ${t('profile.as')} `}
                     <ChakraLink
                       href={`https://bsky.app/profile/${bsky_handle}`}
                       target="_blank"
@@ -142,11 +144,11 @@ const Profile = () => {
           ) : (
             <Form method="post" action="/profile/bluesky">
               <Field.Root>
-                <Field.Label>Link your Bluesky account</Field.Label>
+                <Field.Label>{t('profile.linkBluesky')}</Field.Label>
                 <HStack width="100%">
                   <Input
                     name="handle"
-                    placeholder="yourname.bsky.social"
+                    placeholder={t('signin.handlePlaceholder')}
                     autoCapitalize="none"
                     spellCheck={false}
                   />
@@ -157,12 +159,11 @@ const Profile = () => {
                     colorPalette="blue"
                   >
                     <FaBluesky />
-                    Link
+                    {t('profile.link')}
                   </Button>
                 </HStack>
                 <Field.HelperText>
-                  Then you can sign in with Bluesky, and keep everything you
-                  added.
+                  {t('profile.linkHelp')}
                 </Field.HelperText>
               </Field.Root>
             </Form>
@@ -171,12 +172,11 @@ const Profile = () => {
 
         <Stack as="section" alignSelf="stretch" gap={2} aria-labelledby="following">
           <Heading as="h4" size="sm" id="following">
-            Following
+            {t('follow.following')}
           </Heading>
           {following.length === 0 ? (
             <Text fontSize="sm" color="muted">
-              Follow games, studios, associations, events and countries from their pages: what happens there
-              shows in your notifications.
+              {t('profile.followHint')}
             </Text>
           ) : (
             <Stack gap={2}>
@@ -191,9 +191,9 @@ const Profile = () => {
             </Stack>
           )}
           <Text fontSize="sm" color="muted">
-            Your notifications in a feed reader:{' '}
+            {t('profile.feed')}{' '}
             <ChakraLink href={feedPath} type="application/atom+xml">
-              private feed
+              {t('profile.privateFeed')}
             </ChakraLink>
             .
           </Text>
@@ -201,14 +201,13 @@ const Profile = () => {
 
         <Stack as="section" alignSelf="stretch" gap={2} aria-labelledby="my-calendar">
           <Heading as="h4" size="sm" id="my-calendar">
-            Your events calendar
+            {t('profile.calendar')}
           </Heading>
           <Text fontSize="sm" color="muted">
-            The events you're going to, in your calendar app, kept up to date.
-            Its address is private: anyone with it sees which events you go to.
+            {t('profile.calendarHelp')}
           </Text>
           <Box>
-            <SubscribeMenu label="Add to my calendar" calendarPath={calendarPath} />
+            <SubscribeMenu label={t('profile.addToCalendar')} calendarPath={calendarPath} />
           </Box>
         </Stack>
 
@@ -236,13 +235,13 @@ const Profile = () => {
               <Icon as={FaSun} color="yellow.400" />
             </Switch.Indicator>
           </Switch.Control>
-          <Switch.Label>Dark mode</Switch.Label>
+          <Switch.Label>{t('profile.darkMode')}</Switch.Label>
         </Switch.Root>
       </Stack>
       <Stack align="center">
         <Form action="/logout" method="post" to="/logout">
           <Button variant="plain" type="submit">
-            Logout
+            {t('profile.logout')}
           </Button>
         </Form>
       </Stack>

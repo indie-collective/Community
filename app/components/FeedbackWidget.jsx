@@ -5,6 +5,7 @@ import { useFetcher, useRouteLoaderData } from 'react-router';
 
 import Link from './Link';
 import DialogClose from './DialogClose';
+import { useT } from '../i18n';
 
 // Marks the widget's own parts (its button, the dialog and its backdrop),
 // which the screenshot leaves out.
@@ -34,6 +35,7 @@ async function capture() {
 const FeedbackWidget = () => {
   const { currentUser } = useRouteLoaderData('root') ?? {};
   const fetcher = useFetcher();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [screenshot, setScreenshot] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -73,7 +75,7 @@ const FeedbackWidget = () => {
     <>
       <Button size="xs" variant="ghost" onClick={() => setOpen(true)} {...{ [OWN]: '' }}>
         <LuMessageSquareWarning />
-        Feedback
+        {t('footer.feedback')}
       </Button>
       <Dialog.Root
         open={open}
@@ -92,24 +94,24 @@ const FeedbackWidget = () => {
           <Dialog.Positioner {...{ [OWN]: '' }}>
             <Dialog.Content>
               <Dialog.Header>
-                <Dialog.Title>Report a bug or suggest a feature</Dialog.Title>
+                <Dialog.Title>{t('feedback.title')}</Dialog.Title>
               </Dialog.Header>
               <DialogClose />
               <Dialog.Body pb={6}>
                 {!currentUser ? (
                   <Text>
                     <ChakraLink asChild>
-                      <Link to="/signin">Sign in</Link>
+                      <Link to="/signin">{t('nav.signIn')}</Link>
                     </ChakraLink>{' '}
-                    to send feedback, or tell us on Discord.
+                    {t('feedback.signIn')}
                   </Text>
                 ) : issue ? (
                   <Alert.Root status="success">
                     <Alert.Indicator />
                     <Alert.Title>
-                      Thanks! It&apos;s{' '}
+                      {t('feedback.thanks')}{' '}
                       <ChakraLink href={issue.url} target="_blank" rel="noopener noreferrer">
-                        issue #{issue.number}
+                        {t('feedback.issue', { number: String(issue.number) })}
                       </ChakraLink>
                       .
                     </Alert.Title>
@@ -120,8 +122,8 @@ const FeedbackWidget = () => {
                       <RadioGroup.Root name="type" value={type} onValueChange={({ value }) => setType(value)}>
                         <Stack direction="row" gap={4}>
                           {[
-                            ['bug', 'Bug'],
-                            ['feature', 'Feature request'],
+                            ['bug', t('feedback.bug')],
+                            ['feature', t('feedback.feature')],
                           ].map(([value, label]) => (
                             <RadioGroup.Item key={value} value={value}>
                               <RadioGroup.ItemHiddenInput />
@@ -132,20 +134,20 @@ const FeedbackWidget = () => {
                         </Stack>
                       </RadioGroup.Root>
                       <Field.Root required>
-                        <Field.Label htmlFor="feedback-title">Title</Field.Label>
+                        <Field.Label htmlFor="feedback-title">{t('feedback.titleField')}</Field.Label>
                         <Input id="feedback-title" name="title" maxLength={200} required />
                       </Field.Root>
                       <Field.Root required>
                         <Field.Label htmlFor="feedback-description">
-                          {type === 'bug' ? 'What happened, and what you expected' : 'What you’d like, and why'}
+                          {type === 'bug' ? t('feedback.whatHappened') : t('feedback.whatYoudLike')}
                         </Field.Label>
                         <Textarea id="feedback-description" name="description" minH="7rem" required />
                       </Field.Root>
                       {preview ? (
                         <Box>
-                          <Image src={preview} alt="Screenshot of this page" borderWidth="1px" borderRadius="control" maxH="10rem" />
+                          <Image src={preview} alt={t('feedback.screenshotAlt')} borderWidth="1px" borderRadius="control" maxH="10rem" />
                           <Button size="xs" variant="ghost" mt={1} onClick={() => setScreenshot(null)}>
-                            Remove the screenshot
+                            {t('feedback.removeScreenshot')}
                           </Button>
                         </Box>
                       ) : (
@@ -155,20 +157,20 @@ const FeedbackWidget = () => {
                             variant="outline"
                             onClick={takeScreenshot}
                             loading={capturing}
-                            loadingText="Taking the screenshot…"
+                            loadingText={t('feedback.taking')}
                           >
                             <LuCamera />
-                            Add a screenshot of this page
+                            {t('feedback.addScreenshot')}
                           </Button>
                           <Text fontSize="xs" color="muted" mt={1}>
                             {failed
-                              ? 'The screenshot couldn’t be taken in this browser. Send it without one.'
-                              : 'Optional: it helps us see what you see.'}
+                              ? t('feedback.screenshotFailed')
+                              : t('feedback.screenshotHelp')}
                           </Text>
                         </Box>
                       )}
                       <Text fontSize="xs" color="muted">
-                        It becomes a public issue on GitHub, with this page&apos;s address, your browser and your username.
+                        {t('feedback.public')}
                       </Text>
                       {fetcher.data?.error && (
                         <Alert.Root status="error">
@@ -177,7 +179,7 @@ const FeedbackWidget = () => {
                         </Alert.Root>
                       )}
                       <Button type="submit" loading={fetcher.state !== 'idle'}>
-                        Send
+                        {t('feedback.send')}
                       </Button>
                     </Stack>
                   </form>

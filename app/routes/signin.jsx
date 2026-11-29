@@ -25,6 +25,8 @@ import SigninForm from '../components/SigninForm';
 import { safeRedirectPath } from '../utils/safeRedirect';
 import { pageMeta } from '../utils/meta';
 import { PageHeader } from '../components/Page';
+import { metaT, translate, useT } from '../i18n';
+import { languageOf } from '../i18n/language';
 
 // Where to go after signing in: the page that required it (#178).
 const prevOf = (request) => safeRedirectPath(new URL(request.url).searchParams.get('prev'));
@@ -50,10 +52,11 @@ async function startBlueskySignIn(request, form) {
     return redirect(url.href);
   } catch (error) {
     console.error('Bluesky sign-in failed to start:', error);
+    const language = languageOf(request);
     return {
       blueskyError: handle
-        ? `We couldn't find the Bluesky account “${handle}”. Check the handle and try again.`
-        : 'Bluesky is unreachable right now. Please try again.',
+        ? translate(language, 'signin.notFound', { handle })
+        : translate(language, 'signin.unreachable'),
     };
   }
 }
@@ -85,7 +88,7 @@ export let action = async ({ request }) => {
 
 export const meta = ({ matches, location }) =>
   pageMeta(matches, {
-    title: 'Sign In',
+    title: metaT(matches)('nav.signIn'),
     path: location.pathname,
   });
 
@@ -94,6 +97,7 @@ const SignIn = () => {
   const actionData = useActionData();
   const loaderData = useLoaderData();
   const [searchParams] = useSearchParams();
+  const t = useT();
   // Posts back here, keeping `prev`. Spelled out from the parsed query (#406): left
   // implicit, the server re-encodes it ('prev=%2F') but the browser keeps the URL as
   // written ('prev=/'), and the attributes don't match when the page hydrates.
@@ -102,8 +106,8 @@ const SignIn = () => {
   return (
     <Box maxW="480px" mx="auto" px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
       <PageHeader
-        title="Sign in"
-        description="With your Bluesky account. Signing in lets you add and edit games, studios, associations and events."
+        title={t('nav.signIn')}
+        description={t('signin.description')}
         mb={0}
       />
       {(actionData?.blueskyError || searchParams.get('error')) && (
@@ -116,16 +120,16 @@ const SignIn = () => {
         <input type="hidden" name="intent" value="bluesky" />
         <Stack gap={2} mt={5} mb={3}>
           <Field.Root>
-            <Field.Label>Your Bluesky handle</Field.Label>
+            <Field.Label>{t('signin.handle')}</Field.Label>
             <Input
               name="handle"
-              placeholder="yourname.bsky.social"
+              placeholder={t('signin.handlePlaceholder')}
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
             />
             <Field.HelperText>
-              Leave it empty to choose your account on bsky.social.
+              {t('signin.handleHelp')}
             </Field.HelperText>
           </Field.Root>
           <Button
@@ -137,7 +141,7 @@ const SignIn = () => {
               navigation.formData?.get('intent') === 'bluesky'
             }
           >
-            Sign in with Bluesky
+            {t('signin.withBluesky')}
             <Icon boxSize="5">
               <FaBluesky />
             </Icon>
@@ -149,7 +153,7 @@ const SignIn = () => {
           <HStack>
             <Separator flex="1" borderColor="rule" />
             <Text fontSize="sm" whiteSpace="nowrap" color="muted">
-              or continue with
+              {t('signin.or')}
             </Text>
             <Separator flex="1" borderColor="rule" />
           </HStack>

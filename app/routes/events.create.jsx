@@ -19,6 +19,7 @@ import getOrigin from '../utils/origin.server';
 import { webUrl } from '../utils/url';
 import { eventPath } from '../utils/slug';
 import { PageHeader } from '../components/Page';
+import { metaT, useT } from '../i18n';
 
 export async function action(args) {
   const { request } = args;
@@ -97,14 +98,15 @@ export const loader = async ({ request }) => {
   return await isAuthenticated(request, true);
 };
 
-export const meta = () => [
+export const meta = ({ matches }) => [
   {
-    title: 'Create a new event',
+    title: metaT(matches)('lists.events.add'),
   },
 ];
 
 const CreateEvent = () => {
   const navigation = useNavigation();
+  const t = useT();
   const actionData = useActionData();
 
   useEffect(() => {
@@ -113,7 +115,7 @@ const CreateEvent = () => {
     // Deferred: creating a toast while React commits triggers flushSync.
     queueMicrotask(() =>
       toaster.create({
-        title: 'Something went wrong',
+        title: t('error.generic'),
         description: actionData?.error,
         type: 'error',
       })
@@ -122,7 +124,7 @@ const CreateEvent = () => {
 
   return (
     <Box maxW="560px" mx="auto" px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
-      <PageHeader title="Add an event" />
+      <PageHeader title={t('lists.events.add')} />
 
       <EventForm
         method="POST"

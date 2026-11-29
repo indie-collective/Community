@@ -21,6 +21,7 @@ import getOrigin from '../utils/origin.server';
 import { ORGANIZATION_STATUSES } from '../db/schema.js';
 import { orgPath } from '../utils/slug';
 import { PageHeader } from '../components/Page';
+import { metaT, useT } from '../i18n';
 
 export async function action(args) {
   const { request } = args;
@@ -96,14 +97,15 @@ export const loader = async ({ request }) => {
   };
 };
 
-export const meta = () => [
+export const meta = ({ matches }) => [
   {
-    title: 'Add an organization',
+    title: metaT(matches)('add.organization'),
   },
 ];
 
 const CreateOrg = () => {
   const navigation = useNavigation();
+  const t = useT();
   const loaderData = useLoaderData();
   const actionData = useActionData();
 
@@ -113,7 +115,7 @@ const CreateOrg = () => {
     // Deferred: creating a toast while React commits triggers flushSync.
     queueMicrotask(() =>
       toaster.create({
-        title: 'Something went wrong',
+        title: t('error.generic'),
         description: actionData?.error,
         type: 'error',
       })
@@ -122,7 +124,7 @@ const CreateOrg = () => {
 
   return (
     <Box maxW="560px" mx="auto" px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
-      <PageHeader title="Add a studio or association" />
+      <PageHeader title={t('home.addOrg')} />
 
       <OrgForm
         method="post"

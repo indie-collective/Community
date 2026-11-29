@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -32,9 +32,11 @@ import PreviousEditionPicker from './PreviousEditionPicker';
 import { DuplicateHint } from './Duplicates';
 import PrefillFromLink from './PrefillFromLink';
 import { ATTENDANCES } from '../utils/eventAttendance';
+import { useLanguage, useT } from '../i18n';
 
-const validationSchema = yup.object().shape({
-  name: yup.string().required(),
+// Its messages in the page's language.
+const schemaFor = (t) => yup.object().shape({
+  name: yup.string().required(t('form.required')),
   canceled: yup.bool().default(false),
   about: yup.string().nullable(),
   location: yup.object({
@@ -44,7 +46,7 @@ const validationSchema = yup.object().shape({
         id: yup.string().nullable(),
         type: yup
           .string()
-          .notOneOf(['country'], 'You need to specify at least a country'),
+          .notOneOf(['country'], t('orgForm.moreThanCountry')),
       })
       .nullable(),
   }),
@@ -54,15 +56,17 @@ const validationSchema = yup.object().shape({
       const now = new Date();
       return now.toISOString();
     })
-    .required(),
+    .typeError(t('form.date'))
+    .required(t('form.required')),
   end: yup
     .date()
     .default(() => {
       const now = new Date();
       now.setHours(now.getHours() + 1);
     })
-    .when('start', (start, schema) => schema.min(start))
-    .required(),
+    .typeError(t('form.date'))
+    .when('start', (start, schema) => schema.min(start, t('eventForm.endAfterStart')))
+    .required(t('form.required')),
 });
 
 const propTypes = {
@@ -90,6 +94,10 @@ const propTypes = {
 const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
   const submit = useSubmit();
   const placeholder = usePlaceholder();
+  const t = useT();
+  const language = useLanguage();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- t follows the language
+  const validationSchema = useMemo(() => schemaFor(t), [language]);
   const {
     name,
     status,
@@ -214,13 +222,13 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
         )}
         <Field.Root gridColumn="1 / 3" invalid={errors.name} required>
           <Field.Label htmlFor="name">
-            Name
+            {t('form.name')}
             <Field.RequiredIndicator />
           </Field.Label>
           <Input
             {...register('name')}
             id="name"
-            placeholder="Stunfest 2042, Global Game Jam Bamako, Indie Online Fest..."
+            placeholder={t('eventForm.namePlaceholder')}
           />
           {/* #346: before a second one is added. */}
           {!eventId && <DuplicateHint kind="event" name={newEventName} />}
@@ -229,7 +237,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
           </Field.ErrorText>
         </Field.Root>
         <Field.Root gridColumn="1 / 3" invalid={errors.canceled} display="flex">
-          <Field.Label>Mark as canceled</Field.Label>
+          <Field.Label>{t('eventForm.canceled')}</Field.Label>
           <Controller
             name="canceled"
             control={control}
@@ -251,7 +259,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
           </Field.ErrorText>
         </Field.Root>
         <Field.Root gridColumn="1 / 3">
-          <Field.Label htmlFor="attendance">Where</Field.Label>
+          <Field.Label htmlFor="attendance">{t('filters.where')}</Field.Label>
           <NativeSelect.Root>
             <NativeSelect.Field
               id="attendance"
@@ -259,9 +267,9 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
               value={attendance}
               onChange={(event) => setAttendance(event.target.value)}
             >
-              {ATTENDANCES.map(([value, label]) => (
+              {ATTENDANCES.map(([value]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(`attendance.${value}`)}
                 </option>
               ))}
             </NativeSelect.Field>
@@ -270,19 +278,19 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
         </Field.Root>
         {attendance !== 'in_person' && (
           <Field.Root gridColumn="1 / 3">
-            <Field.Label htmlFor="online_url">Online link</Field.Label>
+            <Field.Label htmlFor="online_url">{t('eventForm.onlineLink')}</Field.Label>
             <Input
               id="online_url"
               name="online_url"
               defaultValue={onlineUrl ?? ''}
-              placeholder="A stream, a Discord, a jam page…"
+              placeholder={t('eventForm.onlinePlaceholder')}
               inputMode="url"
             />
           </Field.Root>
         )}
         {attendance === 'online' && (
           <Field.Root gridColumn="1 / 3">
-            <Field.Label htmlFor="time_zone">Time zone</Field.Label>
+            <Field.Label htmlFor="time_zone">{t('eventForm.timeZone')}</Field.Label>
             <NativeSelect.Root>
               <NativeSelect.Field
                 id="time_zone"
@@ -308,13 +316,13 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
               <NativeSelect.Indicator />
             </NativeSelect.Root>
             <Field.HelperText>
-              The start and end times are in this zone.
+              {t('eventForm.timeZoneHelp')}
             </Field.HelperText>
           </Field.Root>
         )}
         <Field.Root invalid={errors.start} required>
           <Field.Label htmlFor="start">
-            Start
+            {t('eventForm.start')}
             <Field.RequiredIndicator />
           </Field.Label>
           <Input
@@ -322,7 +330,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
             id="start"
             type="datetime-local"
             pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}"
-            placeholder="When does it starts?"
+            placeholder={t('eventForm.startPlaceholder')}
           />
           <Field.ErrorText>
             {errors.start && errors.start.message}
@@ -330,7 +338,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
         </Field.Root>
         <Field.Root gridColumn="2 / 3" invalid={errors.end} required>
           <Field.Label htmlFor="end">
-            End
+            {t('eventForm.end')}
             <Field.RequiredIndicator />
           </Field.Label>
           <Input
@@ -338,13 +346,13 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
             id="end"
             type="datetime-local"
             pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}"
-            placeholder="When does it ends?"
+            placeholder={t('eventForm.endPlaceholder')}
           />
           <Field.ErrorText>{errors.end && errors.end.message}</Field.ErrorText>
         </Field.Root>
         {attendance !== 'online' && (
           <Field.Root gridColumn="1 / 3">
-            <Field.Label>Location</Field.Label>
+            <Field.Label>{t('form.location')}</Field.Label>
 
             <Controller
               control={control}
@@ -353,7 +361,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
                 <PlaceField
                   {...field}
                   venues
-                  placeholder="A venue, a place or an address"
+                  placeholder={t('eventForm.placePlaceholder')}
                   onChange={(next) => {
                     field.onChange(next);
                     setVenueName(next.venueName ?? '');
@@ -367,7 +375,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
                   onError={() => {
                     setError('location', {
                       type: 'custom',
-                      message: 'There was a problem retrieving data.',
+                      message: t('form.placeError'),
                     });
                   }}
                 />
@@ -385,7 +393,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
             {location.venue ? (
               <HStack mt={2} gap={2} data-testid="event-venue">
                 <Text fontSize="sm">
-                  At the venue <b>{location.venue.name}</b>
+                  {t('eventForm.atVenue')} <b>{location.venue.name}</b>
                 </Text>
                 <Button
                   type="button"
@@ -408,22 +416,22 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
                     setValue('location', { label: location.label, value: v });
                   }}
                 >
-                  Not a venue
+                  {t('eventForm.notAVenue')}
                 </Button>
               </HStack>
             ) : (
               (location.value || venueName || prefilledPlace) && (
                 <Box width="100%" mt={2}>
-                  <Field.Label htmlFor="venue_name">Venue name</Field.Label>
+                  <Field.Label htmlFor="venue_name">{t('eventForm.venueName')}</Field.Label>
                   <Input
                     id="venue_name"
                     name="venue_name"
                     value={venueName}
                     onChange={(event) => setVenueName(event.target.value)}
-                    placeholder="Optional: the hall, bar or campus people know it by"
+                    placeholder={t('eventForm.venuePlaceholder')}
                   />
                   <Field.HelperText>
-                    Named, it gets a page and can be reused for other events.
+                    {t('eventForm.venueHelp')}
                   </Field.HelperText>
                 </Box>
               )
@@ -454,7 +462,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
           </Field.Root>
         )}
         <Field.Root gridColumn="1 / 3">
-          <Field.Label htmlFor="cover">Cover</Field.Label>
+          <Field.Label htmlFor="cover">{t('eventForm.cover')}</Field.Label>
 
           {/* The field lays its children out at their own width, and an
               AspectRatio has none: without a width the cover collapses. */}
@@ -464,7 +472,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
                 size="100%"
                 objectFit="cover"
                 src={cover?.url ?? placeholder}
-                alt="Event cover"
+                alt={t('eventForm.coverAlt')}
                 borderRadius="control"
               />
             </AspectRatio>
@@ -473,7 +481,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
               position="absolute"
               right={2}
               bottom={2}
-              aria-label="Edit cover"
+              aria-label={t('eventForm.editCover')}
               rounded="full"
               onClick={() => coverRef.current.click()}
             >
@@ -500,7 +508,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
           <ThumbnailFields name="cover" file={coverFile} />
         </Field.Root>
         <Field.Root>
-          <Field.Label htmlFor="site">Website</Field.Label>
+          <Field.Label htmlFor="site">{t('event.website')}</Field.Label>
           <Input
             id="site"
             name="site"
@@ -510,7 +518,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
           />
         </Field.Root>
         <Field.Root>
-          <Field.Label htmlFor="ticket_url">Tickets</Field.Label>
+          <Field.Label htmlFor="ticket_url">{t('event.tickets')}</Field.Label>
           <Input
             id="ticket_url"
             name="ticket_url"
@@ -520,24 +528,23 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
           />
         </Field.Root>
         <Field.Root gridColumn="1 / 3">
-          <Field.Label>Previous edition</Field.Label>
+          <Field.Label>{t('eventForm.previous')}</Field.Label>
           <PreviousEditionPicker
             eventId={eventId}
             defaultValue={previousEdition}
           />
           <Field.HelperText>
-            Links this event to the edition before it, so the series shows on
-            both pages.
+            {t('eventForm.previousHelp')}
           </Field.HelperText>
         </Field.Root>
         <Field.Root gridColumn="1 / 3" invalid={errors.about}>
-          <Field.Label htmlFor="about">About</Field.Label>
+          <Field.Label htmlFor="about">{t('footer.about')}</Field.Label>
           <Textarea
             {...register('about')}
             id="about"
             minH="15rem"
             resize="vertical"
-            placeholder="What is it about?"
+            placeholder={t('gameForm.aboutPlaceholder')}
             whiteSpace="pre-wrap"
           />
           <Field.ErrorText>
@@ -551,7 +558,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
           loading={loading}
           disabled={loading}
         >
-          Submit
+          {t('form.submit')}
         </Button>
       </Form>
     </Grid>

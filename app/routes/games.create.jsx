@@ -18,6 +18,7 @@ import { createGame, resolveGameTags } from '../data/games.server';
 import getOrigin from '../utils/origin.server';
 import { gamePath } from '../utils/slug';
 import { PageHeader } from '../components/Page';
+import { metaT, useT } from '../i18n';
 
 export async function action(args) {
   const { request } = args;
@@ -76,14 +77,15 @@ export const loader = async ({ request }) => {
   };
 };
 
-export const meta = () => [
+export const meta = ({ matches }) => [
   {
-    title: 'Add a game',
+    title: metaT(matches)('lists.games.add'),
   },
 ];
 
 const CreateGame = () => {
   const navigation = useNavigation();
+  const t = useT();
   const loaderData = useLoaderData();
   const actionData = useActionData();
 
@@ -93,7 +95,7 @@ const CreateGame = () => {
     // Deferred: creating a toast while React commits triggers flushSync.
     queueMicrotask(() =>
       toaster.create({
-        title: 'Something went wrong',
+        title: t('error.generic'),
         description: actionData?.error,
         type: 'error',
       })
@@ -102,7 +104,7 @@ const CreateGame = () => {
 
   return (
     <Box maxW="560px" mx="auto" px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
-      <PageHeader title="Add a game" />
+      <PageHeader title={t('lists.games.add')} />
 
       <GameForm
         method="POST"

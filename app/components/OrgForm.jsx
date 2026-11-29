@@ -1,5 +1,5 @@
 import { Form } from 'react-router';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -29,23 +29,24 @@ import usePlaceholder from '../hooks/usePlaceholder';
 import useMergeRefs from '../hooks/useMergeRefs';
 import { ORG_STATUSES, ORG_TYPES, orgTypeColor } from '../utils/orgTypes';
 import ThumbnailFields from './ThumbnailFields';
+import { useLanguage, useT } from '../i18n';
 
-const validationSchema = yup.object().shape({
-  type: yup.string().oneOf(['studio', 'association']).required(),
-  name: yup.string().required(),
-  location: yup.object({
-    label: yup.string(),
-    value: yup
-      .object({
-        id: yup.string().nullable(),
-        type: yup
-          .string()
-          .notOneOf(['country'], 'You need to specify at least a country'),
-      })
-      .nullable(),
-  }),
-  about: yup.string().nullable(),
-});
+// Its messages in the page's language.
+const schemaFor = (t) =>
+  yup.object().shape({
+    type: yup.string().oneOf(['studio', 'association']).required(t('form.required')),
+    name: yup.string().required(t('form.required')),
+    location: yup.object({
+      label: yup.string(),
+      value: yup
+        .object({
+          id: yup.string().nullable(),
+          type: yup.string().notOneOf(['country'], t('orgForm.moreThanCountry')),
+        })
+        .nullable(),
+    }),
+    about: yup.string().nullable(),
+  });
 
 const propTypes = {
   loading: PropTypes.bool.isRequired,
@@ -71,6 +72,10 @@ const propTypes = {
 // Defaults as parameters: React 19 ignores defaultProps on function components.
 const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
   const placeholder = usePlaceholder();
+  const t = useT();
+  const language = useLanguage();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- t follows the language
+  const validationSchema = useMemo(() => schemaFor(t), [language]);
   const logoRef = useRef();
   const [logo, setLogo] = useState(defaultData.logo);
   const [logoFile, setLogoFile] = useState(null);
@@ -119,7 +124,7 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
     >
       <Form onSubmit={handleSubmit}>
         <Field.Root gridColumn="1 / 3">
-          <Field.Label>Logo</Field.Label>
+          <Field.Label>{t('orgForm.logo')}</Field.Label>
 
           <Box position="relative" w="25%">
             <AspectRatio ratio={1} onClick={() => logoRef.current.click()}>
@@ -127,7 +132,7 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
                 size="100%"
                 objectFit="logo"
                 src={logo?.url ?? placeholder}
-                alt="Event logo"
+                alt={t('orgForm.logo')}
                 borderRadius="control"
               />
             </AspectRatio>
@@ -136,7 +141,7 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
               position="absolute"
               right={2}
               bottom={2}
-              aria-label="Edit logo"
+              aria-label={t('orgForm.editLogo')}
               rounded="full"
               onClick={() => logoRef.current.click()}
             >
@@ -163,7 +168,7 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
           <ThumbnailFields name="logo" file={logoFile} />
         </Field.Root>
         <Field.Root gridColumn="1 / 3" invalid={errors.type} required>
-          <Field.Label>Type<Field.RequiredIndicator /></Field.Label>
+          <Field.Label>{t('orgForm.type')}<Field.RequiredIndicator /></Field.Label>
           <RadioCard.Root
             name="type"
             defaultValue={type}
@@ -172,7 +177,7 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
             width="100%"
           >
             <HStack gap={2} align="stretch">
-              {Object.entries(ORG_TYPES).map(([value, { label }]) => (
+              {Object.keys(ORG_TYPES).map((value) => (
                 <RadioCard.Item
                   key={value}
                   value={value}
@@ -181,7 +186,7 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
                 >
                   <RadioCard.ItemHiddenInput {...register('type')} />
                   <RadioCard.ItemControl justifyContent="center">
-                    <RadioCard.ItemText>{label}</RadioCard.ItemText>
+                    <RadioCard.ItemText>{t(`orgType.${value}`)}</RadioCard.ItemText>
                   </RadioCard.ItemControl>
                 </RadioCard.Item>
               ))}
@@ -192,19 +197,19 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
           </Field.ErrorText>
         </Field.Root>
         <Field.Root gridColumn="1 / 3">
-          <Field.Label>Status</Field.Label>
+          <Field.Label>{t('orgForm.status')}</Field.Label>
           <NativeSelect.Root width="12rem">
             <NativeSelect.Field name="status" defaultValue={status}>
-              {Object.entries(ORG_STATUSES).map(([value, { label }]) => (
+              {Object.keys(ORG_STATUSES).map((value) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(`orgStatus.${value}`)}
                 </option>
               ))}
             </NativeSelect.Field>
             <NativeSelect.Indicator />
           </NativeSelect.Root>
           <Field.HelperText>
-            Closed organisations are hidden from the map unless asked for.
+            {t('orgForm.statusHelp')}
           </Field.HelperText>
         </Field.Root>
         {/* #338: from its website or Bluesky profile. */}
@@ -219,10 +224,10 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
           />
         )}
         <Field.Root gridColumn="1 / 3" invalid={errors.name} required>
-          <Field.Label>Name<Field.RequiredIndicator /></Field.Label>
+          <Field.Label>{t('form.name')}<Field.RequiredIndicator /></Field.Label>
           <Input
             {...register('name')}
-            placeholder="Indie Collective, Electronic Darts..."
+            placeholder={t('orgForm.namePlaceholder')}
           />
           {/* #346: before a second one is added. */}
           {!id && <DuplicateHint kind="organization" name={newOrgName} site={watch('site')} />}
@@ -231,7 +236,7 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
           </Field.ErrorText>
         </Field.Root>
         <Field.Root gridColumn="1 / 3" invalid={errors.location}>
-          <Field.Label>Location</Field.Label>
+          <Field.Label>{t('form.location')}</Field.Label>
 
           <Controller
             control={control}
@@ -239,7 +244,7 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
             render={({ field }) => (
               <PlaceField
                 {...field}
-                placeholder="Rennes, France"
+                placeholder={t('form.locationPlaceholder')}
                 onClear={() => {
                   setValue('location', { label: '', value: null });
                   clearErrors('location');
@@ -247,7 +252,7 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
                 onError={() => {
                   setError('location', {
                     type: 'custom',
-                    message: 'There was a problem retrieving data.',
+                    message: t('form.placeError'),
                   });
                 }}
               />
@@ -282,24 +287,24 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
           </Field.ErrorText>
         </Field.Root>
         <Field.Root gridColumn="1 / 3" invalid={errors.site}>
-          <Field.Label>Site</Field.Label>
+          <Field.Label>{t('form.site')}</Field.Label>
           <Input {...register('site')} placeholder="https://example.com" />
           <Field.ErrorText>
             {errors.site && errors.site.message}
           </Field.ErrorText>
         </Field.Root>
         <Field.Root gridColumn="1 / 3">
-          <Field.Label>Bluesky handle</Field.Label>
+          <Field.Label>{t('orgForm.bluesky')}</Field.Label>
           <Input {...register('bsky_handle')} placeholder="studio.bsky.social" />
-          <Field.HelperText>Checked with Bluesky when you save.</Field.HelperText>
+          <Field.HelperText>{t('orgForm.blueskyHelp')}</Field.HelperText>
         </Field.Root>
         <Field.Root gridColumn="1 / 3" invalid={errors.about}>
-          <Field.Label>About</Field.Label>
+          <Field.Label>{t('footer.about')}</Field.Label>
           <Textarea
             {...register('about')}
             minH="15rem"
             resize="vertical"
-            placeholder="What is this organization doing?"
+            placeholder={t('orgForm.aboutPlaceholder')}
             whiteSpace="pre-wrap"
           />
           <Field.ErrorText>
@@ -313,7 +318,7 @@ const OrgForm = ({ defaultData = {}, loading = false, ...rest }) => {
           loading={loading}
           disabled={loading}
         >
-          Submit
+          {t('form.submit')}
         </Button>
       </Form>
     </Grid>

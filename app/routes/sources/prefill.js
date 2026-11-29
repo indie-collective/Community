@@ -2,6 +2,8 @@
 // for its form. Members only: it fetches pages for them.
 import { prefillFrom } from '../../data/sources.server';
 import isAuthenticated from '../../utils/isAuthenticated.server';
+import { translate } from '../../i18n';
+import { languageOf } from '../../i18n/language';
 
 const KINDS = ['game', 'organization', 'event'];
 
@@ -14,6 +16,6 @@ export async function loader({ request }) {
   try {
     return await prefillFrom(kind, params.get('url'));
   } catch (error) {
-    return { error: `Couldn't read that page: ${error.message}` };
+    return { error: translate(languageOf(request), 'prefill.failed', { reason: error.message }) };
   }
 }

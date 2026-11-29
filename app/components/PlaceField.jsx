@@ -5,16 +5,17 @@ import { LuBuilding2, LuMapPin } from 'react-icons/lu';
 import { RecordRow } from './RecordPicker';
 import useDebounce from '../hooks/useDebounce';
 import { geocodingUrl, placeFromFeature } from '../utils/geocoding';
+import { useT } from '../i18n';
 
 const MAPBOX_TOKEN =
   'pk.eyJ1IjoiaW5kaWVjb2xsZSIsImEiOiJja21qN2dzd2kwb2d3MndxNGs4eGFyeXhnIn0.4kAFQx69wEpXRGPcsGE--Q';
 
 const TYPE_LABELS = {
-  country: 'Country',
-  region: 'Region',
-  place: 'City',
-  address: 'Address',
-  poi: 'Place',
+  country: 'place.country',
+  region: 'place.region',
+  place: 'place.city',
+  address: 'place.address',
+  poi: 'place.place',
 };
 
 // A venue as the field's value, in the shape a place has.
@@ -36,14 +37,14 @@ const searchVenues = async (q) => {
 };
 
 // What a row says: a venue, or a city, region or address and where it is.
-const describeVenue = (venue) => ({
+const describeVenue = (venue, { t }) => ({
   icon: <LuBuilding2 size={14} />,
-  meta: ['Venue', venue.location?.street, venue.location?.city].filter(Boolean).join(' · '),
+  meta: [t('venue.kind'), venue.location?.street, venue.location?.city].filter(Boolean).join(' · '),
 });
-const describeFeature = (feature) => ({
+const describeFeature = (feature, { t }) => ({
   icon: <LuMapPin size={14} />,
   meta: [
-    TYPE_LABELS[feature.place_type?.[0]] ?? 'Place',
+    t(TYPE_LABELS[feature.place_type?.[0]] ?? 'place.place'),
     feature.place_name.split(', ').slice(1).join(', '),
   ]
     .filter(Boolean)
@@ -65,8 +66,9 @@ const PlaceField = ({
   onError = () => {},
   value = { label: '', value: null },
   venues = false,
-  placeholder = 'Search for a place',
+  placeholder,
 }) => {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState({ venues: [], places: [] });
   const [hidden, setHidden] = useState({});
@@ -110,13 +112,13 @@ const PlaceField = ({
         // Its whole address, read out as the option's name.
         label: [venue.name, venue.location?.street, venue.location?.city].filter(Boolean).join(', '),
         venue,
-        group: 'Venues',
+        group: t('venue.venues'),
       })),
       ...results.places.map((feature) => ({
         value: feature.id,
         label: feature.place_name,
         feature,
-        group: 'Places',
+        group: t('place.places'),
       })),
     ],
     [results]
@@ -181,7 +183,7 @@ const PlaceField = ({
             record={{ name }}
             describe={() => ({
               icon: value.venue ? <LuBuilding2 size={14} /> : <LuMapPin size={14} />,
-              meta: [value.venue && 'Venue', rest.join(', ')].filter(Boolean).join(' · '),
+              meta: [value.venue && t('venue.kind'), rest.join(', ')].filter(Boolean).join(' · '),
             })}
           />
           <Button
@@ -194,7 +196,7 @@ const PlaceField = ({
               onClear();
             }}
           >
-            Change
+            {t('actions.change')}
           </Button>
         </HStack>
       </Box>
@@ -218,7 +220,7 @@ const PlaceField = ({
       {/* Enter picks; it never submits the form around the field. */}
       <Combobox.Control onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}>
         <Combobox.Input
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('place.placeholder')}
           borderRadius="control"
           borderWidth="2px"
           borderColor="brand"
@@ -234,7 +236,7 @@ const PlaceField = ({
           shadow="lift"
         >
           <Combobox.Empty px={3} py={2} fontSize="sm" color="muted">
-            {query.trim().length < 3 ? 'Type a few letters' : 'Nothing found'}
+            {query.trim().length < 3 ? t('place.typeMore') : t('picker.nothingFound')}
           </Combobox.Empty>
           {collection.items.map((item, index) => (
             <Box key={item.value}>
@@ -259,7 +261,7 @@ const PlaceField = ({
                 {item.venue ? (
                   <RecordRow record={item.venue} describe={describeVenue} />
                 ) : (
-                  <RecordRow record={{ name: item.feature.text }} describe={() => describeFeature(item.feature)} />
+                  <RecordRow record={{ name: item.feature.text }} describe={(record, context) => describeFeature(item.feature, context)} />
                 )}
               </Combobox.Item>
             </Box>
