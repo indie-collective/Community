@@ -15,6 +15,7 @@ import ProfileForm from '../components/ProfileForm';
 import { commitSession, getSession } from '../utils/session.server';
 import toSessionUser from '../utils/sessionUser.server';
 import { PageHeader } from '../components/Page';
+import { metaT, useT } from '../i18n';
 
 export const loader = async ({ request }) => {
   const currentUser = await isAuthenticated(request, true);
@@ -57,15 +58,16 @@ export const action = async ({ request }) => {
   }
 };
 
-export const meta = () => [
+export const meta = ({ matches }) => [
   {
-    title: 'Edit profile',
+    title: metaT(matches)('profile.edit'),
   },
 ];
 
 const Profile = () => {
   const { currentUser } = useLoaderData();
   const navigation = useNavigation();
+  const t = useT();
   const actionData = useActionData();
 
   useEffect(() => {
@@ -74,7 +76,7 @@ const Profile = () => {
     // Deferred: creating a toast while React commits triggers flushSync.
     queueMicrotask(() =>
       toaster.create({
-        title: 'Something went wrong',
+        title: t('error.generic'),
         description: actionData?.error,
         type: 'error',
       })
@@ -83,7 +85,7 @@ const Profile = () => {
 
   return (
     <Box maxW="560px" mx="auto" px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
-      <PageHeader title="Edit your profile" />
+      <PageHeader title={t('profile.edit')} />
 
       <ProfileForm
         method="post"

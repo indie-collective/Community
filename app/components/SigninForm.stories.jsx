@@ -23,7 +23,7 @@ export const Default = {
     await expect(canvasElement.querySelector('label').textContent).toContain('*');
 
     await userEvent.type(email, 'someone@indieco.test');
-    await userEvent.click(canvas.getByRole('button', { name: 'Sign In' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(action).toHaveBeenCalled());
     const { request } = action.mock.calls.at(-1)[0];
     await expect(request.method).toBe('POST');

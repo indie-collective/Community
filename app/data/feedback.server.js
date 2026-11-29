@@ -12,6 +12,7 @@ export const MAX_SCREENSHOT = 2 * 1024 * 1024;
 const PER_HOUR = 5;
 
 /** A message for the form, as an Error the route shows. */
+// Its message is a message key (app/i18n), for the action to translate.
 class FeedbackError extends Error {}
 export { FeedbackError };
 
@@ -19,7 +20,7 @@ export { FeedbackError };
 async function checkLimit(personId, now) {
   const key = `feedback:${personId}:${Math.floor(now.getTime() / 3600000)}`;
   const sent = Number((await getValue(key))?.value ?? 0);
-  if (sent >= PER_HOUR) throw new FeedbackError('You sent a lot of feedback this hour: thanks! Try again a little later.');
+  if (sent >= PER_HOUR) throw new FeedbackError('feedback.tooMany');
   await setValue(key, String(sent + 1), { expiresAt: new Date(now.getTime() + 2 * 3600000) });
 }
 
@@ -47,19 +48,19 @@ export function issueBody({ description, page, browser, viewport, username, scre
  * @returns {Promise<{ url: string, number: number }>} the issue
  */
 export async function sendFeedback({ type, title, description, page, browser, viewport, screenshot, person, origin, now = new Date() }) {
-  if (!['bug', 'feature'].includes(type)) throw new FeedbackError('Is it a bug or a feature request?');
-  if (!title?.trim() || !description?.trim()) throw new FeedbackError('Give it a title and say what happened, or what you’d like.');
-  if (title.length > 200) throw new FeedbackError('Keep the title short: 200 characters at most.');
+  if (!['bug', 'feature'].includes(type)) throw new FeedbackError('feedback.whichType');
+  if (!title?.trim() || !description?.trim()) throw new FeedbackError('feedback.needText');
+  if (title.length > 200) throw new FeedbackError('feedback.titleTooLong');
   const token = process.env.GITHUB_TOKEN;
   if (!token) {
     console.warn('GITHUB_TOKEN is not configured');
-    throw new FeedbackError('Feedback isn’t set up on this site yet. Please tell us on Discord instead.');
+    throw new FeedbackError('feedback.notSetUp');
   }
   await checkLimit(person.id, now);
 
   let screenshotUrl = null;
   if (screenshot?.byteLength) {
-    if (screenshot.byteLength > MAX_SCREENSHOT) throw new FeedbackError('The screenshot is too big: remove it, or send a smaller one.');
+    if (screenshot.byteLength > MAX_SCREENSHOT) throw new FeedbackError('feedback.tooBig');
     const key = `feedback/${crypto.randomUUID()}.png`;
     await env.IMAGES.put(key, screenshot, { httpMetadata: { contentType: 'image/png' } });
     const cdn = process.env.CDN_HOST;
@@ -82,7 +83,7 @@ export async function sendFeedback({ type, title, description, page, browser, vi
   });
   if (!response.ok) {
     console.error('Filing feedback failed', response.status, await response.text());
-    throw new FeedbackError('GitHub didn’t take it. Please try again later.');
+    throw new FeedbackError('feedback.githubFailed');
   }
   const issue = await response.json();
   return { url: issue.html_url, number: issue.number };

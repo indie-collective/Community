@@ -8,12 +8,16 @@ import { Input, Button, Textarea, Grid, Field, Link as ChakraLink } from '@chakr
 
 import { DuplicateHint } from './Duplicates';
 import PrefillFromLink from './PrefillFromLink';
+import { useMemo } from 'react';
+import { useLanguage, useT } from '../i18n';
 
-const validationSchema = yup.object().shape({
-  name: yup.string().required(),
-  about: yup.string().nullable(),
-  site: yup.string().url().nullable(),
-});
+// Its messages in the page's language.
+const schemaFor = (t) =>
+  yup.object().shape({
+    name: yup.string().required(t('form.required')),
+    about: yup.string().nullable(),
+    site: yup.string().url(t('form.url')).nullable(),
+  });
 
 const propTypes = {
   loading: PropTypes.bool.isRequired,
@@ -30,6 +34,10 @@ const propTypes = {
 // Defaults as parameters: React 19 ignores defaultProps on function components.
 const GameForm = ({ defaultData = {}, loading = false, ...rest }) => {
   const submit = useSubmit();
+  const t = useT();
+  const language = useLanguage();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- t follows the language
+  const validationSchema = useMemo(() => schemaFor(t), [language]);
   const { id, name, igdb_url, about, site, tags = [] } = defaultData;
   const {
     handleSubmit,
@@ -44,7 +52,7 @@ const GameForm = ({ defaultData = {}, loading = false, ...rest }) => {
       igdb_url,
       about,
       site,
-      tags: tags.map((t) => t.name).join(', '),
+      tags: tags.map((tag) => tag.name).join(', '),
     },
   });
 
@@ -76,10 +84,10 @@ const GameForm = ({ defaultData = {}, loading = false, ...rest }) => {
           />
         )}
         <Field.Root gridColumn="1 / 3" invalid={errors.name} required>
-          <Field.Label>Name<Field.RequiredIndicator /></Field.Label>
+          <Field.Label>{t('form.name')}<Field.RequiredIndicator /></Field.Label>
           <Input
             {...register('name')}
-            placeholder="Super Tractor Simulator 2042, Assassin's Greed..."
+            placeholder={t('gameForm.namePlaceholder')}
           />
           {/* #346: before a second one is added. */}
           {!id && <DuplicateHint kind="game" name={newGameName} site={watch('site')} />}
@@ -97,14 +105,14 @@ const GameForm = ({ defaultData = {}, loading = false, ...rest }) => {
           />
           {newGameName?.trim() && (
             <Field.HelperText>
-              Find its page by{' '}
+              {t('gameForm.findIgdb')}{' '}
               <ChakraLink
                 href={`https://www.igdb.com/search?q=${encodeURIComponent(newGameName.trim())}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 textDecoration="underline"
               >
-                searching IGDB for “{newGameName.trim()}”
+                {t('gameForm.searchIgdb', { name: newGameName.trim() })}
               </ChakraLink>
               .
             </Field.HelperText>
@@ -114,12 +122,12 @@ const GameForm = ({ defaultData = {}, loading = false, ...rest }) => {
           </Field.ErrorText>
         </Field.Root>
         <Field.Root gridColumn="1 / 3" invalid={errors.about}>
-          <Field.Label>About</Field.Label>
+          <Field.Label>{t('footer.about')}</Field.Label>
           <Textarea
             {...register('about')}
             minH="15rem"
             resize="vertical"
-            placeholder="What is it about?"
+            placeholder={t('gameForm.aboutPlaceholder')}
             whiteSpace="pre-wrap"
           />
           <Field.ErrorText>
@@ -127,24 +135,24 @@ const GameForm = ({ defaultData = {}, loading = false, ...rest }) => {
           </Field.ErrorText>
         </Field.Root>
         <Field.Root gridColumn="1 / 3" invalid={errors.site}>
-          <Field.Label>Site</Field.Label>
+          <Field.Label>{t('form.site')}</Field.Label>
           <Input
             {...register('site')}
             placeholder="https://example.com"
             type="url"
           />
           <Field.HelperText>
-            The game's official website, or else its Steam or itch.io page.
+            {t('gameForm.siteHelp')}
           </Field.HelperText>
           <Field.ErrorText>
             {errors.site && errors.site.message}
           </Field.ErrorText>
         </Field.Root>
         <Field.Root gridColumn="1 / 3" invalid={errors.tags}>
-          <Field.Label>Tags</Field.Label>
+          <Field.Label>{t('form.tags')}</Field.Label>
           <Input
             {...register('tags')}
-            placeholder="action, mystery, multiplayer"
+            placeholder={t('gameForm.tagsPlaceholder')}
           />
           <Field.ErrorText>
             {errors.tags && errors.tags.message}
@@ -157,7 +165,7 @@ const GameForm = ({ defaultData = {}, loading = false, ...rest }) => {
           loading={loading}
           disabled={loading}
         >
-          Submit
+          {t('form.submit')}
         </Button>
       </Form></Grid>
   );

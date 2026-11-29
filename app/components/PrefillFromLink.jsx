@@ -2,13 +2,9 @@ import { Alert, Button, Field, HStack, Input, Text } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import { LuLink } from 'react-icons/lu';
 import { useFetcher } from 'react-router';
+import { useT } from '../i18n';
 
-const SOURCES = { steam: 'Steam', itch: 'itch.io', bluesky: 'Bluesky', website: 'the page' };
-const EXAMPLES = {
-  game: 'Its Steam or itch.io page, or its website',
-  organization: 'Its website or Bluesky profile',
-  event: 'Its page or ticketing page',
-};
+const SOURCES = { steam: 'Steam', itch: 'itch.io', bluesky: 'Bluesky' };
 
 /**
  * "Start from a link" on an add form (#338): reads the page and fills the
@@ -17,6 +13,7 @@ const EXAMPLES = {
  */
 const PrefillFromLink = ({ kind, onFields }) => {
   const fetcher = useFetcher();
+  const t = useT();
   const [link, setLink] = useState('');
   const [used, setUsed] = useState(null);
   useEffect(() => {
@@ -29,7 +26,7 @@ const PrefillFromLink = ({ kind, onFields }) => {
   const read = () => link.trim() && fetcher.load(`/sources/prefill?${new URLSearchParams({ kind, url: link.trim() })}`);
   return (
     <Field.Root gridColumn="1 / 3">
-      <Field.Label htmlFor="prefill">Start from a link</Field.Label>
+      <Field.Label htmlFor="prefill">{t('prefill.label')}</Field.Label>
       <HStack width="100%">
         <Input
           id="prefill"
@@ -47,10 +44,10 @@ const PrefillFromLink = ({ kind, onFields }) => {
         />
         <Button type="button" variant="outline" onClick={read} loading={fetcher.state !== 'idle'}>
           <LuLink />
-          Fill in
+          {t('prefill.fill')}
         </Button>
       </HStack>
-      <Field.HelperText>{EXAMPLES[kind]}: what it says fills the form below, for you to check.</Field.HelperText>
+      <Field.HelperText>{t(`prefill.help.${kind}`)}</Field.HelperText>
       {used && <input type="hidden" name="source_url" value={used.url} />}
       {fetcher.data?.error && (
         <Alert.Root status="warning" mt={2}>
@@ -60,14 +57,16 @@ const PrefillFromLink = ({ kind, onFields }) => {
       )}
       {fetcher.data && !fetcher.data.error && !fetcher.data.fields && (
         <Text fontSize="sm" color="muted" mt={1}>
-          That page says nothing we can use.
+          {t('prefill.nothing')}
         </Text>
       )}
       {used?.fields && (
         <Text fontSize="sm" color="muted" mt={1} data-testid="prefilled">
-          Filled in from {SOURCES[used.source]}. Check it before saving.
+          {t('prefill.filled', { source: SOURCES[used.source] ?? t('prefill.thePage') })}
           {used.fields.place &&
-            ` Place: ${[used.fields.place.name, used.fields.place.street, used.fields.place.city].filter(Boolean).join(', ')}. ${used.fields.venue ? `Set as the venue.` : 'Choose it under Location.'}`}
+            ` ${t('prefill.place', {
+              place: [used.fields.place.name, used.fields.place.street, used.fields.place.city].filter(Boolean).join(', '),
+            })} ${used.fields.venue ? t('prefill.setAsVenue') : t('prefill.chooseIt')}`}
         </Text>
       )}
     </Field.Root>

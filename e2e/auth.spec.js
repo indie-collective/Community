@@ -8,7 +8,7 @@ test('protected pages send signed-out visitors to sign-in', async ({ page }) => 
 test('signing in through the form shows the account in the header', async ({ page }) => {
   await page.goto('/signin');
   await page.getByLabel(/email/i).fill(MEMBER);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL('/');
   await expect(page.getByText('@harness-member')).toBeVisible();
 });
@@ -16,7 +16,7 @@ test('signing in through the form shows the account in the header', async ({ pag
 test('logging out clears the session', async ({ page }) => {
   await signIn(page, MEMBER);
   await page.goto('/profile');
-  await page.getByRole('button', { name: 'Logout' }).click();
+  await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/signin/);
   await page.goto('/profile');
   await expect(page).toHaveURL(/\/signin/);
@@ -47,14 +47,14 @@ test('signing in returns to the page that required it', async ({ page }) => {
   await page.goto('/profile');
   await expect(page).toHaveURL(/\/signin\?prev=\/profile$/);
   await page.getByLabel(/email/i).fill(MEMBER);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL('/profile');
 });
 
 test('an off-site prev sends signed-in users home instead', async ({ page }) => {
   await page.goto('/signin?prev=//evil.example/');
   await page.getByLabel(/email/i).fill(MEMBER);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL('/');
 
   await page.goto('/signin?prev=/games');

@@ -26,6 +26,8 @@ import isAuthenticated from '../utils/isAuthenticated.server';
 import { setEmail } from '../data/people.server';
 import { commitSession, getSession } from '../utils/session.server';
 import toSessionUser from '../utils/sessionUser.server';
+import { translate, useT } from '../i18n';
+import { languageOf } from '../i18n/language';
 
 export const loader = async ({ request }) => {
   const currentUser = await isAuthenticated(request, true);
@@ -66,8 +68,7 @@ export async function action({ request }) {
     const values = Object.fromEntries(formData);
     return {
       errors: {
-        email:
-          "This email can't be chosen. If you already registered with this email, either choose a different one or sign in to link your account.",
+        email: translate(languageOf(request), 'welcome.emailTaken'),
       },
       values,
     };
@@ -79,22 +80,23 @@ export default function Welcome() {
   const actionData = useActionData();
 
   const navigation = useNavigation();
+  const t = useT();
 
   if ((!actionData && !currentUser.email) || actionData?.errors) {
     return (
       <Box px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
         <Box py={{ base: 8, md: 12 }} textAlign="center">
           <Heading as="h1" size="2xl" mb={3}>
-            You're almost there!
+            {t('welcome.almost')}
           </Heading>
           <Text fontSize="lg" color="muted">
-            We just need a little more information to get you started.
+            {t('welcome.moreInfo')}
           </Text>
         </Box>
         <Box maxWidth="lg" m="auto">
           <Form method="post">
             <Field.Root mb={5} invalid={actionData?.errors.email} required>
-              <Field.Label htmlFor="email">Email<Field.RequiredIndicator /></Field.Label>
+              <Field.Label htmlFor="email">{t('form.email')}<Field.RequiredIndicator /></Field.Label>
               <Input
                 type="email"
                 name="email"
@@ -111,7 +113,7 @@ export default function Welcome() {
                   <Checkbox.Indicator />
                 </Checkbox.Control>
                 <Checkbox.Label>
-                  I agree with to give my soul to Indie Collective
+                  {t('welcome.agree')}
                 </Checkbox.Label>
               </Checkbox.Root>
             </Field.Root>
@@ -121,7 +123,7 @@ export default function Welcome() {
               width="100%"
               loading={navigation.state === 'submitting'}
             >
-              Submit
+              {t('form.submit')}
             </Button>
           </Form>
         </Box>
@@ -133,9 +135,9 @@ export default function Welcome() {
     <Box px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12} textAlign="center">
       <Box py={{ base: 8, md: 12 }}>
         <Heading as="h1" size="2xl" mb={3}>
-          Welcome to Community!
+          {t('welcome.title')}
         </Heading>
-        <Text fontSize="lg" color="muted">Here's what you can do now</Text>
+        <Text fontSize="lg" color="muted">{t('welcome.whatNow')}</Text>
       </Box>
       <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} columnGap={8} rowGap={16}>
         <Box>
@@ -143,14 +145,13 @@ export default function Welcome() {
             <LuStar />
           </Icon>
           <Heading as="h3" size="md" mb={5}>
-            Personalize your profile
+            {t('welcome.profileTitle')}
           </Heading>
           <Text mb={2}>
-            Personalize your dashboard through services integrations and
-            fine-tune your research.
+            {t('welcome.profileText')}
           </Text>
           <Button asChild>
-            <Link to="/profile">Go to Profile</Link>
+            <Link to="/profile">{t('welcome.goToProfile')}</Link>
           </Button>
         </Box>
 
@@ -159,11 +160,10 @@ export default function Welcome() {
             <FaDiscord />
           </Icon>
           <Heading as="h3" size="md" mb={5}>
-            Questions? Need help?
+            {t('welcome.helpTitle')}
           </Heading>
           <Text mb={2}>
-            Let's have a chat about Community! And special features for Indie
-            Collective's members.
+            {t('welcome.helpText')}
           </Text>
           <Button
             style={{ textDecoration: 'none' }}
@@ -175,7 +175,7 @@ export default function Welcome() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Check our Discord
+              {t('welcome.discord')}
               <LuExternalLink />
             </ChakraLink>
           </Button>
@@ -187,14 +187,13 @@ export default function Welcome() {
               <LuPencil />
             </Icon>
             <Heading as="h3" size="md" mb={5}>
-              Start contributing now!
+              {t('welcome.contributeTitle')}
             </Heading>
             <Text mb={2}>
-              You can edit anything! Head to the suggestion page if you don't
-              know where to start!
+              {t('welcome.contributeText')}
             </Text>
             <Button asChild>
-              <Link to="/contribute">Contribute</Link>
+              <Link to="/contribute">{t('home.contribute')}</Link>
             </Button>
           </Box>
         ) : (
@@ -203,11 +202,10 @@ export default function Welcome() {
               <LuPencil />
             </Icon>
             <Heading as="h3" size="md" mb={5}>
-              Editing is paused for your account
+              {t('welcome.pausedTitle')}
             </Heading>
             <Text mb={2}>
-              An admin has restricted your account. Ask on Indie Collective's
-              Discord if you think it's a mistake.
+              {t('welcome.pausedText')}
             </Text>
           </Box>
         )}
