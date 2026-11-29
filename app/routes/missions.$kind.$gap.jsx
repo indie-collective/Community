@@ -17,8 +17,9 @@ import { actionErrorMessage } from '../utils/actionError.server';
 import { authorizer, canWrite } from '../utils/auth.server';
 import { parseFormWithUploads } from '../utils/createUploadHandler.server';
 import isAuthenticated from '../utils/isAuthenticated.server';
-import { FLAG_REASONS, KIND_LABELS, MISSION_KINDS, MISSION_SIZE, gapOf } from '../utils/missions';
+import { FLAG_REASONS, MISSION_KINDS, MISSION_SIZE, gapOf } from '../utils/missions';
 import { pickedOrCreated } from '../utils/quickCreate.server';
+import { metaLanguage, translate, useLanguage, useT } from '../i18n';
 
 // A mission (#339): MISSION_SIZE records missing the same thing, one at a
 // time (?n=1…), then what it earned (since ?start=).
@@ -92,20 +93,42 @@ export async function action(args) {
   return redirect(`${url.pathname}?start=${start}&n=${n + 1}`);
 }
 
-export const meta = ({ data }) => [{ title: data ? `Mission: ${data.gap.label.toLowerCase()}` : 'Mission' }];
+export const meta = ({ data, matches }) => {
+  const language = metaLanguage(matches);
+  const t = (key, values) => translate(language, key, values);
+  return [
+    {
+      title: data
+        ? t('mission.metaTitle', { what: t(`gap.${data.kind}.${data.gap.key}`).toLocaleLowerCase(language) })
+        : t('mission.kind'),
+    },
+  ];
+};
 
-const Summary = ({ kind, gap, summary }) => (
+const Summary = ({ kind, gap, summary }) => {
+  const t = useT();
+  // The counts in bold, inside the sentence.
+  const [before, middle, after] = t('mission.summary', {
+    completed: '\u0000',
+    points: '\u0000',
+    records: t('mission.records', { count: summary.completed }),
+    pointsWord: t('profile.points', { count: summary.points }),
+  }).split('\u0000');
+  return (
   <Stack gap={4} maxW="xl" data-testid="mission-summary">
     <Text fontSize="lg">
-      {summary.ranOut ? 'That was the last one for now. ' : 'Mission complete! '}
-      You completed <b>{summary.completed}</b> {summary.completed === 1 ? 'record' : 'records'} and earned <b>{summary.points}</b>{' '}
-      {summary.points === 1 ? 'point' : 'points'}.
+      {summary.ranOut ? t('mission.ranOut') : t('mission.complete')}{' '}
+      {before}
+      <b>{summary.completed}</b>
+      {middle}
+      <b>{summary.points}</b>
+      {after}
     </Text>
     {summary.unlocked.length > 0 && (
       // Just earned: they pop in (#377).
       <Box bg="surface" borderRadius="card" shadow="raised" p={5}>
         <Text fontWeight="semibold" mb={4}>
-          {summary.unlocked.length === 1 ? 'New badge!' : `${summary.unlocked.length} new badges!`}
+          {t('mission.newBadges', { count: summary.unlocked.length })}
         </Text>
         <AchievementShelf achievements={summary.unlocked} size="lg" celebrate />
       </Box>
@@ -113,26 +136,32 @@ const Summary = ({ kind, gap, summary }) => (
     <HStack>
       {!summary.ranOut && (
         <Button asChild>
-          <Link to={`/missions/${kind}/${gap.key}?start=${Date.now()}`}>Start another</Link>
+          <Link to={`/missions/${kind}/${gap.key}?start=${Date.now()}`}>{t('mission.another')}</Link>
         </Button>
       )}
       <Button asChild variant="outline">
-        <Link to="/missions">Choose another mission</Link>
+        <Link to="/missions">{t('mission.choose')}</Link>
       </Button>
     </HStack>
   </Stack>
-);
+  );
+};
 
 const Mission = () => {
   const { kind, gap, n, next, summary } = useLoaderData();
   const actionData = useActionData();
   const navigation = useNavigation();
   const busy = navigation.state !== 'idle';
-  const title = `${KIND_LABELS[kind]} missing ${gap.label.toLowerCase()}`;
+  const t = useT();
+  const language = useLanguage();
+  const title = t('mission.title', {
+    kind: t(`missionKind.${kind}`),
+    what: t(`gap.${kind}.${gap.key}`).toLocaleLowerCase(language),
+  });
   if (summary) {
     return (
       <Page>
-        <PageHeader eyebrow="Mission" title={title} />
+        <PageHeader eyebrow={t('mission.kind')} title={title} />
         <Summary kind={kind} gap={gap} summary={summary} />
       </Page>
     );
@@ -140,7 +169,7 @@ const Mission = () => {
   const { record } = next;
   return (
     <Page>
-      <PageHeader eyebrow={`Mission · ${n} of ${MISSION_SIZE}`} title={title} />
+      <PageHeader eyebrow={`${t('mission.kind')} · ${t('achievement.progress', { value: n, target: MISSION_SIZE })}`} title={title} />
       <Stack gap={5} maxW="2xl">
         <Box p={4} borderWidth="1px" borderRadius="card">
           <Text fontWeight="semibold" fontSize="lg">
@@ -160,7 +189,7 @@ const Mission = () => {
           )}
           <HStack mt={3} gap={4} fontSize="sm" wrap="wrap">
             <ChakraLink href={`https://duckduckgo.com/?q=${encodeURIComponent(record.name)}`} target="_blank" rel="noopener noreferrer">
-              Search the web <LuExternalLink />
+              {t('mission.searchWeb')} <LuExternalLink />
             </ChakraLink>
             {kind === 'game' && (
               <ChakraLink href={`https://store.steampowered.com/search/?term=${encodeURIComponent(record.name)}`} target="_blank" rel="noopener noreferrer">
@@ -169,7 +198,7 @@ const Mission = () => {
             )}
             {record.site && (
               <ChakraLink href={record.site} target="_blank" rel="noopener noreferrer">
-                Its website <LuExternalLink />
+                {t('mission.itsWebsite')} <LuExternalLink />
               </ChakraLink>
             )}
           </HStack>
@@ -187,10 +216,10 @@ const Mission = () => {
           <MissionInput kind={kind} gap={gap} />
           <HStack mt={4} gap={2} wrap="wrap">
             <Button type="submit" name="intent" value="fill" loading={busy}>
-              Save and next
+              {t('mission.saveNext')}
             </Button>
             <Button type="submit" name="intent" value="skip" variant="outline" disabled={busy}>
-              I don&apos;t know, skip
+              {t('mission.skip')}
             </Button>
           </HStack>
         </Form>
@@ -199,17 +228,17 @@ const Mission = () => {
           <input type="hidden" name="record" value={record.id} />
           <HStack gap={2} wrap="wrap">
             <NativeSelect.Root size="sm" width="auto">
-              <NativeSelect.Field name="reason" aria-label="What's wrong">
-                {FLAG_REASONS.map(([value, label]) => (
+              <NativeSelect.Field name="reason" aria-label={t('mission.whatsWrong')}>
+                {FLAG_REASONS.map(([value]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(`flag.${value}`)}
                   </option>
                 ))}
               </NativeSelect.Field>
               <NativeSelect.Indicator />
             </NativeSelect.Root>
             <Button type="submit" name="intent" value="flag" size="sm" variant="ghost" disabled={busy}>
-              Flag it
+              {t('mission.flag')}
             </Button>
           </HStack>
         </Form>

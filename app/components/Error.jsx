@@ -3,17 +3,10 @@ import { LuHouse, LuSearch } from 'react-icons/lu';
 import Link from './Link';
 import { useT } from '../i18n';
 
-const statusCodes = {
-  400: 'Bad Request',
-  404: 'Not Found',
-  405: 'Method Not Allowed',
-  418: "I'm a teapot! 🍵",
-  500: 'Internal Server Error',
-};
-
-const explanations = {
-  404: "This page doesn't exist, or it was moved or deleted.",
-};
+// The statuses with a title of their own (`error.<status>`), and those
+// with an explanation (`error.<status>.explanation`).
+const TITLED = [400, 404, 405, 418, 500];
+const EXPLAINED = [404];
 
 // An error page in the site's type (design pass), with ways onward.
 function Error({ statusCode }) {
@@ -39,23 +32,26 @@ function Error({ statusCode }) {
         </Text>
       )}
       <Heading as="h1" size="2xl">
-        {statusCode === 404 ? t('notFound.title') : (statusCode && statusCodes[statusCode]) || 'Something went wrong'}
+        {statusCode === 404
+          ? t('notFound.title')
+          : TITLED.includes(statusCode)
+            ? t(`error.${statusCode}`)
+            : t('error.generic')}
       </Heading>
       <Text color="muted" fontSize="lg" maxW="md">
-        {explanations[statusCode] ??
-          'Try again, or start over from the homepage.'}
+        {EXPLAINED.includes(statusCode) ? t(`error.${statusCode}.explanation`) : t('error.tryAgain')}
       </Text>
       <HStack gap={3} mt={4} wrap="wrap" justify="center">
         <Button asChild>
           <Link to="/">
             <LuHouse />
-            Go home
+            {t('error.home')}
           </Link>
         </Button>
         <Button asChild variant="outline">
           <Link to="/search">
             <LuSearch />
-            Search
+            {t('nav.search')}
           </Link>
         </Button>
       </HStack>

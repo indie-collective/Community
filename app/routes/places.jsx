@@ -41,7 +41,7 @@ import continents from '../assets/continents.json';
 import { listCountryFacts } from '../data/countries.server';
 import { listMappedOrganizations } from '../data/organizations.server';
 import { listMappedUpcomingEvents } from '../data/events.server';
-import { useT } from '../i18n';
+import { metaT, useT } from '../i18n';
 
 const OrgMarker = React.memo(function OrgMarker({
   name,
@@ -51,7 +51,7 @@ const OrgMarker = React.memo(function OrgMarker({
   onClick,
 }) {
   return (
-    <Tooltip content={name} aria-label="A tooltip">
+    <Tooltip content={name} aria-label={name}>
       <Box
         width="28px"
         height="28px"
@@ -331,13 +331,14 @@ export const loader = async ({ request }) => {
   };
 };
 
-export const meta = ({ matches, location }) =>
-  pageMeta(matches, {
-    title: 'Atlas',
-    description:
-      'Video game studios, associations and upcoming events on a map of the world.',
+export const meta = ({ matches, location }) => {
+  const t = metaT(matches);
+  return pageMeta(matches, {
+    title: t('atlas.title'),
+    description: t('atlas.metaDescription'),
     path: location.pathname,
   });
+};
 
 const WORLD = PLATES[0];
 // As wide as the window lets it, past the page's column: a plate wants room.
@@ -686,7 +687,7 @@ const Places = () => {
                 <CheckboxGroup
                   value={shownKinds}
                   onValueChange={setShownKinds}
-                  aria-label="Show on the map"
+                  aria-label={t('atlas.showOnMap')}
                 >
                   <Flex direction="column" gap={1}>
                     {KINDS.map(([kind, label]) => (

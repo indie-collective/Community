@@ -6,42 +6,42 @@ import { MilestoneFields } from './GameTimeline';
 import RecordPicker, { ORGANIZATION_CREATE } from './RecordPicker';
 import PlaceField from './PlaceField';
 import ThumbnailFields from './ThumbnailFields';
+import { useT } from '../i18n';
 
 // How a mission fills a gap in place (#339, #378), by the gap's `input`
 // (utils/missions' GAPS): the fields of the mission's own form, which its
 // action hands to data/missions' fillGap.
 
-const TEXT = {
-  text: { label: 'Description', placeholder: 'What it is, in a few sentences…' },
-  url: { label: 'Address', placeholder: 'https://…' },
-  tags: { label: 'Tags', placeholder: 'platformer, co-op, pixel art' },
-  igdb: { label: 'IGDB page', placeholder: 'https://www.igdb.com/games/…' },
-  bluesky: { label: 'Bluesky handle', placeholder: 'studio.bsky.social' },
+// Each text input's label and placeholder: `missionInput.<input>` and
+// `missionInput.<input>.placeholder`.
+const TextInput = ({ input }) => {
+  const t = useT();
+  const placeholder = t(`missionInput.${input}.placeholder`);
+  return (
+    <Field.Root>
+      <Field.Label htmlFor="value">{t(`missionInput.${input}`)}</Field.Label>
+      {input === 'text' ? (
+        <Textarea id="value" name="value" minH="8rem" placeholder={placeholder} />
+      ) : (
+        <Input id="value" name="value" placeholder={placeholder} />
+      )}
+    </Field.Root>
+  );
 };
-
-const TextInput = ({ input }) => (
-  <Field.Root>
-    <Field.Label htmlFor="value">{TEXT[input].label}</Field.Label>
-    {input === 'text' ? (
-      <Textarea id="value" name="value" minH="8rem" placeholder={TEXT[input].placeholder} />
-    ) : (
-      <Input id="value" name="value" placeholder={TEXT[input].placeholder} />
-    )}
-  </Field.Root>
-);
 
 // A studio or association: found by name, or added when it isn't there
 // (#374). Sent as `id`, or `name` and `type` for a new one.
 const OrganizationInput = ({ kind }) => {
   const [picked, setPicked] = useState(null);
-  const label = kind === 'game' ? 'Studio' : 'Organiser';
+  const t = useT();
+  const label = kind === 'game' ? t('orgType.studio') : t('missionInput.organiser');
   return (
     <Stack gap={3}>
       <Box data-testid={picked ? 'mission-picked' : undefined}>
         <RecordPicker
           source="/search-org"
           label={label}
-          value={picked && (picked.id ? picked : { ...picked, name: `${picked.name} (new)` })}
+          value={picked && (picked.id ? picked : { ...picked, name: t('missionInput.new', { name: picked.name }) })}
           onClear={() => setPicked(null)}
           onSelect={setPicked}
           createOptions={ORGANIZATION_CREATE}
@@ -57,12 +57,12 @@ const OrganizationInput = ({ kind }) => {
       </Box>
       {kind === 'game' && (
         <Field.Root width="auto">
-          <Field.Label htmlFor="role">Its role</Field.Label>
+          <Field.Label htmlFor="role">{t('missionInput.role')}</Field.Label>
           <NativeSelect.Root width="12rem">
             <NativeSelect.Field id="role" name="role" defaultValue="developer">
-              {GAME_ROLES.map(([value, name]) => (
+              {GAME_ROLES.map(([value]) => (
                 <option key={value} value={value}>
-                  {name}
+                  {t(`gameRole.${value}`)}
                 </option>
               ))}
             </NativeSelect.Field>
@@ -98,12 +98,13 @@ const ImageInput = ({ label }) => {
 // region, country_code, latitude, longitude), as on the record's form.
 const PlaceInput = () => {
   const [place, setPlace] = useState({ label: '', value: null });
+  const t = useT();
   return (
     <Field.Root>
-      <Field.Label>Location</Field.Label>
+      <Field.Label>{t('form.location')}</Field.Label>
       <PlaceField
         value={place}
-        placeholder="Rennes, France"
+        placeholder={t('form.locationPlaceholder')}
         onChange={setPlace}
         onClear={() => setPlace({ label: '', value: null })}
       />
@@ -111,15 +112,16 @@ const PlaceInput = () => {
   );
 };
 
-const IMAGE_LABELS = { images: 'Image', logo: 'Logo', cover: 'Cover' };
+const IMAGE_LABELS = { images: 'missionInput.image', logo: 'orgForm.logo', cover: 'eventForm.cover' };
 
 /** The fields that fill `gap` on a record of `kind`. */
 const MissionInput = ({ kind, gap }) => {
+  const t = useT();
   switch (gap.input) {
     case 'organization':
       return <OrganizationInput kind={kind} />;
     case 'image':
-      return <ImageInput label={IMAGE_LABELS[gap.key]} />;
+      return <ImageInput label={t(IMAGE_LABELS[gap.key])} />;
     case 'place':
       return <PlaceInput />;
     case 'milestone':

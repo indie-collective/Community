@@ -125,6 +125,7 @@ function AppShell({ children }) {
 }
 
 export function ErrorBoundary({ error }) {
+  const t = useT();
   if (isRouteErrorResponse(error)) {
     return (
       <AppShell>
@@ -145,7 +146,7 @@ export function ErrorBoundary({ error }) {
       >
         <LuTriangleAlert size="40px" />
         <Heading mt={4} mb={1} size="md">
-          Something went wrong!
+          {t('error.generic')}
         </Heading>
         {import.meta.env.DEV && error instanceof globalThis.Error && (
           <>

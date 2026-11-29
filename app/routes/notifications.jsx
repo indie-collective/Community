@@ -6,6 +6,7 @@ import { Page, PageHeader } from '../components/Page';
 import { listNotifications, markAllRead } from '../data/notifications.server';
 import isAuthenticated from '../utils/isAuthenticated.server';
 import { metaT, timeAgo, useLanguage, useT } from '../i18n';
+import { noticeText } from '../utils/noticeText';
 
 // What happened to what a member follows (#343). Seen once shown.
 export const loader = async ({ request }) => {
@@ -44,7 +45,7 @@ const Notifications = () => {
               fontWeight={notification.read ? 'normal' : 'semibold'}
             >
               <ChakraLink asChild>
-                <Link to={notification.path}>{notification.message}</Link>
+                <Link to={notification.path}>{noticeText(language, notification)}</Link>
               </ChakraLink>
               <Text fontSize="sm" color="muted" fontWeight="normal">
                 {timeAgo(language, notification.created_at)}

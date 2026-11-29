@@ -69,10 +69,12 @@ export const PageHeader = ({
  * The filters above a list: one panel, the same on every list page, its
  * controls wrapping on narrow screens.
  */
-export const FilterBar = ({ children, ...rest }) => (
+export const FilterBar = ({ children, ...rest }) => {
+  const t = useT();
+  return (
   <Flex
     role="group"
-    aria-label="Filters"
+    aria-label={t('filters.label')}
     wrap="wrap"
     gap={3}
     align="center"
@@ -85,7 +87,8 @@ export const FilterBar = ({ children, ...rest }) => (
   >
     {children}
   </Flex>
-);
+  );
+};
 
 /**
  * A section's title: the h2, and beside it, when given, a muted count read

@@ -56,7 +56,13 @@ test.describe('a French browser', () => {
     await expect(page.getByText('Rien ne correspond à « zzzzqx ».')).toBeVisible();
     await page.goto('/countries');
     await expect(page.getByRole('heading', { name: 'Pays', level: 1 })).toBeVisible();
-    await expect(page.getByText('Europe', { exact: true })).toBeVisible();
+    // The continents in the key, which depend on the seed's countries.
+    await expect(
+      page.getByText(/^(Europe|Amérique du Nord|Amérique du Sud|Asie|Océanie|Afrique|Antarctique)$/).first()
+    ).toBeVisible();
+    await page.goto('/missions');
+    await expect(page.getByRole('heading', { name: 'Jeux', level: 2 })).toBeVisible();
+    await expect(page.getByText(/^Manque : /).first()).toBeVisible();
     await waitForHydration(page);
     expect(errors).toEqual([]);
   });

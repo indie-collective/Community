@@ -19,6 +19,7 @@ import Link from '../components/Link';
 import Empty from '../components/Empty';
 import { FaCalendarAlt, FaGamepad, FaUsers, FaBuilding, FaMapMarkerAlt, FaHashtag } from 'react-icons/fa';
 import { getYearInReview } from '../data/rewind.server';
+import { countryName, metaT, useLanguage, useT } from '../i18n';
 
 const MotionBox = Box;
 
@@ -28,14 +29,16 @@ export const loader = async ({ params }) => {
   return { year, latest: latestRewindYear(), ...(await getYearInReview(year)) };
 };
 
-export const meta = ({ data, matches }) =>
-  data
+export const meta = ({ data, matches }) => {
+  const t = metaT(matches);
+  return data
     ? pageMeta(matches, {
-        title: `Rewind ${data.year}`,
+        title: t('rewind.title', { year: String(data.year) }),
         path: `/rewind/${data.year}`,
-        description: `The indie scene's ${data.year} in numbers: events, games, studios, associations, tags and places.`,
+        description: t('rewind.metaDescription', { year: String(data.year) }),
       })
-    : [{ title: 'Rewind not found' }];
+    : [{ title: t('rewind.notFound') }];
+};
 
 const StatCard = ({ icon, label, value, delay, href }) => {
   const bgColor = 'surface';
@@ -89,6 +92,9 @@ const RewindPage = () => {
     year,
     latest,
   } = useLoaderData();
+  const t = useT();
+  const language = useLanguage();
+  const y = String(year);
 
   const sectionBg = 'canvas';
   const barTrack = 'canvas';
@@ -109,9 +115,9 @@ const RewindPage = () => {
     return (
       <Box bg={sectionBg} minH="100vh" display="flex" alignItems="center" justifyContent="center">
         <VStack gap={6} textAlign="center">
-          <Heading as="h1" size="2xl" fontWeight="600">Rewind {year}</Heading>
-          <Text fontSize="xl" color="muted">It looks like the year hasn't been mapped yet!</Text>
-          <Text>Be the first to add an event or a studio for {year}.</Text>
+          <Heading as="h1" size="2xl" fontWeight="600">{t('rewind.title', { year: y })}</Heading>
+          <Text fontSize="xl" color="muted">{t('rewind.empty')}</Text>
+          <Text>{t('rewind.beFirst', { year: y })}</Text>
           {years}
         </VStack>
       </Box>
@@ -130,20 +136,20 @@ const RewindPage = () => {
             textAlign="center"
           >
             <Heading as="h1" size="4xl" mb={4} fontWeight="600" letterSpacing="-0.03em">
-              Rewind {year}
+              {t('rewind.title', { year: y })}
             </Heading>
             <Text fontSize="2xl" color="muted" fontWeight="medium">
-              A year of indie games, community, and growth.
+              {t('rewind.lede')}
             </Text>
             {years}
           </MotionBox>
 
           {/* Main Stats */}
           <SimpleGrid columns={{ base: 1, md: 2, lg: 4 }} gap={8}>
-            <StatCard icon={FaCalendarAlt} label="Events Happened" value={eventsCount} delay={0.1} href="/events" />
-            <StatCard icon={FaGamepad} label="Games Created" value={gamesCount} delay={0.2} href="/games" />
-            <StatCard icon={FaBuilding} label="New Studios" value={studiosCount} delay={0.3} href="/studios" />
-            <StatCard icon={FaUsers} label="New Associations" value={associationsCount} delay={0.4} href="/associations" />
+            <StatCard icon={FaCalendarAlt} label={t('rewind.events')} value={eventsCount} delay={0.1} href="/events" />
+            <StatCard icon={FaGamepad} label={t('rewind.games')} value={gamesCount} delay={0.2} href="/games" />
+            <StatCard icon={FaBuilding} label={t('rewind.studios')} value={studiosCount} delay={0.3} href="/studios" />
+            <StatCard icon={FaUsers} label={t('rewind.associations')} value={associationsCount} delay={0.4} href="/associations" />
           </SimpleGrid>
 
           {/* Detailed Sections */}
@@ -165,9 +171,9 @@ const RewindPage = () => {
               <VStack align="start" gap={6} zIndex={1} position="relative">
                 <HStack>
                   <Icon color="brand" w={6} h={6} asChild><FaHashtag /></Icon>
-                  <Heading size="lg">Hottest Trends</Heading>
+                  <Heading size="lg">{t('rewind.trends')}</Heading>
                 </HStack>
-                <Text color="muted">The most popular tags used by our community this year.</Text>
+                <Text color="muted">{t('rewind.trendsText')}</Text>
 
                 {topTags.length > 0 ? (
                   <VStack align="stretch" w="100%" gap={6}>
@@ -175,7 +181,7 @@ const RewindPage = () => {
                       <Box key={tag.name} _hover={{ color: 'primary.fg' }} asChild><Link to={`/games?tags=${encodeURIComponent(tag.name)}`}>
                           <Flex justify="space-between" mb={2}>
                             <Text fontWeight="bold" fontSize="md">{tag.name}</Text>
-                            <Text color="primary.fg" fontWeight="semibold">{tag.count} games</Text>
+                            <Text color="primary.fg" fontWeight="semibold">{t('search.count.game', { count: tag.count })}</Text>
                           </Flex>
                           <Box h="10px" bg={barTrack} borderRadius="full">
                             <MotionBox
@@ -192,7 +198,7 @@ const RewindPage = () => {
                     ))}
                   </VStack>
                 ) : (
-                  <Empty w="100%">No tags recorded this year</Empty>
+                  <Empty w="100%">{t('rewind.noTags')}</Empty>
                 )}
               </VStack>
             </MotionBox>
@@ -212,9 +218,9 @@ const RewindPage = () => {
               <VStack align="start" gap={6}>
                 <HStack>
                   <Icon color="brand" w={6} h={6} asChild><FaMapMarkerAlt /></Icon>
-                  <Heading size="lg">Expanding Horizons</Heading>
+                  <Heading size="lg">{t('rewind.places')}</Heading>
                 </HStack>
-                <Text color="muted">Cities where the indie scene was most vibrant in {year}.</Text>
+                <Text color="muted">{t('rewind.placesText', { year: y })}</Text>
 
                 {topLocations.length > 0 ? (
                   <VStack align="stretch" w="100%" gap={6}>
@@ -233,18 +239,18 @@ const RewindPage = () => {
                             </Circle>
                             <VStack align="start" gap={0}>
                               <Text fontWeight="bold" fontSize="md">{loc.city}</Text>
-                              <Text fontSize="xs" color="muted">{loc.country}</Text>
+                              <Text fontSize="xs" color="muted">{countryName(language, loc.country) ?? loc.country}</Text>
                             </VStack>
                           </HStack>
                           <Box textAlign="right">
                             <Text fontWeight="600" fontSize="lg">{loc.total}</Text>
-                            <Text fontSize="xs" color="muted">Activities</Text>
+                            <Text fontSize="xs" color="muted">{t('rewind.activities')}</Text>
                           </Box>
                         </Link></HStack>
                     ))}
                   </VStack>
                 ) : (
-                  <Empty w="100%">No places recorded this year</Empty>
+                  <Empty w="100%">{t('rewind.noPlaces')}</Empty>
                 )}
               </VStack>
             </MotionBox>
@@ -260,11 +266,10 @@ const RewindPage = () => {
             py={10}
           >
             <Heading size="xl" mb={4} fontWeight="600">
-              Thank you for being part of {year}!
+              {t('rewind.thanks', { year: y })}
             </Heading>
             <Text color="muted" fontSize="lg" maxW="2xl" mx="auto">
-              This community exists because of your passion and contributions.
-              Let's make {year + 1} even more incredible for indie game developers everywhere.
+              {t('rewind.outro', { next: String(year + 1) })}
             </Text>
           </MotionBox>
         </VStack>
