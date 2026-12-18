@@ -9,8 +9,8 @@ import isAuthenticated from '../../utils/isAuthenticated.server';
 import { eventPath, gamePath, orgPath } from '../../utils/slug';
 import { metaT, timeAgo, useLanguage, useT } from '../../i18n';
 
-// Outside sources (#338): what was read lately, what it filled in, and what
-// failed. The hourly Cron Trigger does it; this runs it now.
+// Outside sources (#338): what was read lately, what was taken from it, and
+// what failed. What they suggest is in /admin/suggestions (#425). The hourly Cron Trigger does it; this runs it now.
 
 const PATHS = { game: gamePath, organization: orgPath, event: eventPath };
 
@@ -52,10 +52,13 @@ const Sources = () => {
         <Alert.Root status="info" mb={4} data-testid="sources-result">
           <Alert.Indicator />
           <Alert.Title>
-            {t('sources.result', { linked: result.linked, read: result.read, filled: result.filled })}
+            {t('sources.result', { linked: result.linked, read: result.read, suggested: result.suggested })}
           </Alert.Title>
         </Alert.Root>
       )}
+      <ChakraLink asChild mb={4}>
+        <Link to="/admin/suggestions">{t('sources.seeSuggestions')}</Link>
+      </ChakraLink>
       <Form method="post">
         <HStack mb={4} gap={2} wrap="wrap">
           <Button type="submit" size="sm" loading={navigation.state !== 'idle'}>

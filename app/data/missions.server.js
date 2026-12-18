@@ -355,7 +355,8 @@ export async function memberStats(personId, { since, before } = {}) {
       .where(and(eq(missionClaims.personId, personId), eq(missionClaims.status, 'done'), when(missionClaims.updatedAt))),
   ]);
   const totals = tally(
-    rows.map((row) => ({ id: row.id, operation: row.operation, kind: KIND_OF[row.tableName], record_id: row.recordId, data: row.data })),
+    // Accepting what a source says (#425) isn't finding it.
+    rows.filter((row) => !(row.data?.v === 2 && row.data.source)).map((row) => ({ id: row.id, operation: row.operation, kind: KIND_OF[row.tableName], record_id: row.recordId, data: row.data })),
     { undone: new Set(undone.map((row) => row.id)), missions }
   );
   return { ...totals, achievements: achievementsOf(totals), progress: achievementProgress(totals) };
