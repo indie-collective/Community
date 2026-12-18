@@ -12,12 +12,12 @@ const getJson = async (url, accept = 'application/json') => {
   return response.json();
 };
 
-/** DID documents, for did:plc (plc.directory) and did:web. */
+/** DID documents, for did:plc (plc.directory; PLC_DIRECTORY, a stand-in in tests) and did:web. */
 export const didResolver = {
   async resolve(did) {
     if (did.startsWith('did:plc:')) {
       return getJson(
-        `https://plc.directory/${encodeURIComponent(did)}`,
+        `${process.env.PLC_DIRECTORY || 'https://plc.directory'}/${encodeURIComponent(did)}`,
         'application/did+ld+json,application/json'
       );
     }

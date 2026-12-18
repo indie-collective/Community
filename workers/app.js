@@ -40,7 +40,13 @@ export default {
     ctx.waitUntil(refreshSources({ limit: 10, now }));
     // #429: our events as AT Protocol records, once an admin starts it.
     const { syncEventRecords } = await import('../app/data/eventRecords.server.js');
-    ctx.waitUntil(syncEventRecords({ now }));
+    // #428: then the RSVPs to them, on the accounts of members who chose to.
+    const { syncAllRsvps } = await import('../app/data/rsvps.server.js');
+    ctx.waitUntil(
+      syncEventRecords({ now })
+        .catch((error) => console.error('Failed to publish events', error))
+        .then(() => syncAllRsvps())
+    );
     // #319: Monday morning's Bluesky summary of the week.
     const { isWeeklySlot } = await import('../app/utils/weeklySummary.js');
     if (isWeeklySlot(now)) {

@@ -154,3 +154,50 @@ export const ProfilePage = {
   },
   play: hasH1,
 };
+
+// #428: before turning it on, with a hidden profile; and connected.
+export const ProfileRsvpsOff = {
+  render: () => <Profile />,
+  parameters: {
+    router: {
+      path: 'profile',
+      url: '/profile',
+      currentUser: member,
+      loader: () => ({
+        currentUser: { ...member, profile_hidden: true },
+        rsvps: { status: 'off', failing: false, saved: 0 },
+        calendarPath: '/people/member/calendar.ics',
+        feedPath: '/people/member/feed.xml',
+        following: [
+          { id: 's1', type: 'organization', name: studios[0].name, path: '/org/s1' },
+          { id: 'a1', type: 'organization', name: associations[0].name, path: '/org/a1' },
+          { id: 'e1', type: 'event', name: events[0].name, path: '/event/e1' },
+        ],
+      }),
+    },
+  },
+  play: hasH1,
+};
+
+export const ProfileRsvpsOn = {
+  render: () => <Profile />,
+  parameters: {
+    router: {
+      path: 'profile',
+      url: '/profile',
+      currentUser: member,
+      loader: () => ({
+        currentUser: member,
+        rsvps: { status: 'connected', failing: true, saved: 3 },
+        calendarPath: '/people/member/calendar.ics',
+        feedPath: '/people/member/feed.xml',
+        following: [
+          { id: 's1', type: 'organization', name: studios[0].name, path: '/org/s1' },
+          { id: 'a1', type: 'organization', name: associations[0].name, path: '/org/a1' },
+          { id: 'e1', type: 'event', name: events[0].name, path: '/event/e1' },
+        ],
+      }),
+    },
+  },
+  play: hasH1,
+};

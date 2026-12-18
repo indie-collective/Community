@@ -32,6 +32,8 @@ const vars = {
   BLUESKY_SERVICE: 'http://127.0.0.1:3196',
   BLUESKY_IDENTIFIER: 'indieco.test',
   BLUESKY_APP_PASSWORD: 'e2e-app-password',
+  // A local stand-in for a member's account, and where it's found (see rsvps.spec.js).
+  PLC_DIRECTORY: 'http://127.0.0.1:3194',
   // A local stand-in for Steam's store API and for web pages (see sources.spec.js).
   STEAM_STORE_API: 'http://127.0.0.1:3193/steam',
   // A local stand-in for GitHub's API (see feedback.spec.js).

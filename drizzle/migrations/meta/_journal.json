@@ -127,6 +127,13 @@
       "when": 1797622893245,
       "tag": "0017_event_records",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797623884731,
+      "tag": "0018_rsvps",
+      "breakpoints": true
     }
   ]
 }

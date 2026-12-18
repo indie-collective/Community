@@ -48,8 +48,6 @@ const memoryStore = () => {
  */
 export const LINK_STATE = 'link';
 
-/** The callback's URL. */
-export const redirectUri = (origin) => `${origin}/auth/bluesky/callback`;
 
 /** Whether `origin` is local: then the client is a loopback client. */
 const isLoopback = (origin) =>
@@ -59,20 +57,28 @@ const isLoopback = (origin) =>
  * The client metadata (published at /oauth/client-metadata.json, whose URL
  * is the client ID). Local origins use a loopback client instead, which
  * needs no published metadata; its redirect URI must use 127.0.0.1.
+ *
+ * Signing in, unless told otherwise (see rsvpOauth.server).
  */
-export function clientMetadata(origin) {
+export function clientMetadata(
+  origin,
+  {
+    scope = SCOPE,
+    callbackPath = '/auth/bluesky/callback',
+    metadataPath = '/oauth/client-metadata.json',
+    name = 'Indie Collective Community',
+  } = {}
+) {
   const local = isLoopback(origin);
-  const callback = redirectUri(
-    local ? origin.replace('localhost', '127.0.0.1') : origin
-  );
+  const callback = `${local ? origin.replace('localhost', '127.0.0.1') : origin}${callbackPath}`;
   return {
     client_id: local
-      ? `http://localhost?redirect_uri=${encodeURIComponent(callback)}&scope=${encodeURIComponent(SCOPE)}`
-      : `${origin}/oauth/client-metadata.json`,
-    client_name: 'Indie Collective Community',
+      ? `http://localhost?redirect_uri=${encodeURIComponent(callback)}&scope=${encodeURIComponent(scope)}`
+      : `${origin}${metadataPath}`,
+    client_name: name,
     client_uri: origin,
     redirect_uris: [callback],
-    scope: SCOPE,
+    scope,
     grant_types: ['authorization_code', 'refresh_token'],
     response_types: ['code'],
     token_endpoint_auth_method: 'none',
@@ -81,14 +87,23 @@ export function clientMetadata(origin) {
   };
 }
 
-/** The OAuth client for the site at `origin`. */
-export function createBlueskyClient(origin) {
+/** The OAuth client people sign in with, for the site at `origin`. */
+export const createBlueskyClient = (origin) =>
+  createClient(clientMetadata(origin), { sessionStore: memoryStore() });
+
+/** An OAuth client that runs on Workers. */
+export function createClient(metadata, { sessionStore, keyset, requestLock, onSessionDeleted }) {
   return new OAuthClient({
     responseMode: 'query',
-    clientMetadata: clientMetadata(origin),
+    clientMetadata: metadata,
+    keyset,
+    onSessionDeleted,
+    // Only with the end-to-end tests' local stand-in.
+    allowHttp: Boolean(process.env.PLC_DIRECTORY?.startsWith('http://127.0.0.1:')),
     handleResolver,
     didResolver,
     runtimeImplementation: {
+      requestLock,
       createKey: (algs) => JoseKey.generate(algs),
       getRandomValues: (length) =>
         crypto.getRandomValues(new Uint8Array(length)),
@@ -98,7 +113,7 @@ export function createBlueskyClient(origin) {
         ),
     },
     stateStore,
-    sessionStore: memoryStore(),
+    sessionStore,
   });
 }
 
