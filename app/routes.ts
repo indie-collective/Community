@@ -136,6 +136,7 @@ export default [
 
   // Admin
   route('admin/changes', 'routes/admin/changes.jsx'),
+  route('admin/suggestions', 'routes/admin/suggestions.jsx'),
   route('admin/missing', 'routes/admin/missing.jsx'),
   route('admin/duplicates', 'routes/admin/duplicates.jsx'),
   route('admin/bluesky', 'routes/admin/bluesky.jsx'),

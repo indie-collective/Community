@@ -525,7 +525,8 @@ export const notifications = sqliteTable(
 
 // A record's pages elsewhere (#338): its website, Steam or itch.io page,
 // Bluesky profile… with what was last read there, kept apart from the
-// record. `filled` is what was copied from it into empty fields, by field.
+// record. `filled` is what was copied from it into the record, by field. One
+// an admin removed or replaced (#425) stays, so it isn't linked again.
 export const SOURCE_KINDS = ['website', 'steam', 'itch', 'bluesky'];
 export const sources = sqliteTable(
   'sources',
@@ -540,6 +541,7 @@ export const sources = sqliteTable(
     error: text('error'),
     fetchedAt: time('fetched_at'),
     refreshStartedAt: time('refresh_started_at'),
+    removedAt: time('removed_at'),
     createdAt: time('created_at')
       .notNull()
       .$defaultFn(() => new Date()),
@@ -549,6 +551,52 @@ export const sources = sqliteTable(
     index('sources_fetched_at').on(t.fetchedAt),
     check('sources_source', oneOf(t.source, SOURCE_KINDS)),
   ]
+);
+
+// What sources would change in their records (#425), one field each, for an
+// admin to accept or reject. Those that no longer apply are deleted; the
+// rejected ones stay, so the same value isn't suggested again.
+export const SUGGESTION_STATUSES = ['pending', 'accepted', 'rejected'];
+export const suggestions = sqliteTable(
+  'suggestions',
+  {
+    id: id(),
+    sourceId: text('source_id')
+      .notNull()
+      .references(() => sources.id, { onDelete: 'cascade' }),
+    recordType: text('record_type').notNull(),
+    recordId: text('record_id').notNull(),
+    field: text('field').notNull(),
+    before: text('before'),
+    after: text('after').notNull(),
+    status: text('status', { enum: SUGGESTION_STATUSES }).notNull().default('pending'),
+    decidedById: text('decided_by_id').references(() => people.id, { onDelete: 'set null' }),
+    decidedAt: time('decided_at'),
+    createdAt: time('created_at')
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    // One waiting per source and field.
+    uniqueIndex('suggestions_pending').on(t.sourceId, t.field).where(sql`status = 'pending'`),
+    index('suggestions_source_id').on(t.sourceId),
+    index('suggestions_record').on(t.status, t.recordType, t.recordId),
+    check('suggestions_status', oneOf(t.status, SUGGESTION_STATUSES)),
+  ]
+);
+
+// Records whose sources an admin stopped reading (#425).
+export const sourceStops = sqliteTable(
+  'source_stops',
+  {
+    recordType: text('record_type').notNull(),
+    recordId: text('record_id').notNull(),
+    personId: text('person_id').references(() => people.id, { onDelete: 'set null' }),
+    createdAt: time('created_at')
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [primaryKey({ columns: [t.recordType, t.recordId] })]
 );
 
 // Fact-finding missions (#339): which record a member is working on, skipped,

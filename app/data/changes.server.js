@@ -496,6 +496,8 @@ async function describe(rows) {
     record: names.get(row.recordId) ?? null,
     fields: row.data?.v === 2 ? Object.keys(row.data.before ?? row.data.after ?? {}) : null,
     undo_of: row.data?.undo_of ?? null,
+    // Where a source's value came from (#338, #425).
+    source_url: row.data?.v === 2 ? (row.data.source_url ?? null) : null,
     author: row.author ?? null,
   }));
 }

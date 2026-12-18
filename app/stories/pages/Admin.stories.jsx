@@ -9,6 +9,7 @@ import Merge from '../../routes/admin/duplicates.merge';
 import Flags from '../../routes/admin/flags';
 import Missing from '../../routes/admin/missing';
 import Sources from '../../routes/admin/sources';
+import Suggestions from '../../routes/admin/suggestions';
 import Tags from '../../routes/admin/tags';
 import Users from '../../routes/admin/users';
 import { GAPS } from '../../utils/missions';
@@ -60,6 +61,51 @@ export const ChangesPage = page(Changes, 'admin/changes', '/admin/changes', {
   person: null,
   page: 1,
   size: [{ format: 2, rows: 18240, bytes: 3_400_000 }],
+  waiting: 3,
+});
+
+export const SuggestionsPage = page(Suggestions, 'admin/suggestions', '/admin/suggestions', {
+  records: [
+    {
+      kind: 'organization',
+      id: 's1',
+      name: 'Pixel Moss',
+      path: '/org/s1',
+      sources: [
+        {
+          id: 'r2',
+          source: 'website',
+          url: 'https://pixelmoss.example',
+          fetched_at: '2026-11-04T12:00:00.000Z',
+          suggestions: [
+            { id: 'u1', field: 'about', before: 'A studio of three in Nantes, making small games.', after: 'A studio of five in Nantes, making small games about gardens.' },
+            { id: 'u2', field: 'bsky_handle', before: null, after: 'pixelmoss.example' },
+          ],
+        },
+      ],
+    },
+    {
+      kind: 'game',
+      id: 'g2',
+      name: 'Moss Garden',
+      path: '/game/g2',
+      sources: [
+        {
+          id: 'r1',
+          source: 'steam',
+          url: 'https://store.steampowered.com/app/1/',
+          fetched_at: '2026-11-05T12:00:00.000Z',
+          suggestions: [{ id: 'u3', field: 'about', before: null, after: 'Grow a garden on the back of a sleeping giant.' }],
+        },
+      ],
+    },
+  ],
+  hasMore: false,
+  kind: null,
+  source: null,
+  page: 1,
+  waiting: 3,
+  stopped: [{ kind: 'organization', id: 's3', name: 'Iron Works', path: '/org/s3', stopped_at: '2026-11-01T12:00:00.000Z' }],
 });
 
 export const DuplicatesPage = page(Duplicates, 'admin/duplicates', '/admin/duplicates', {

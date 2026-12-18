@@ -176,22 +176,52 @@ export function blueskyFields(profile) {
   );
 }
 
-// What a fill may copy into an empty field, by kind of record.
+// What a source may change, by kind of record.
 export const FILLABLE = {
   game: ['about', 'site'],
   organization: ['about', 'site', 'bsky_handle'],
   event: ['about', 'site', 'ticket_url'],
 };
 
+const isEmpty = (value) => value == null || value === '';
+
 /**
- * What to copy from a source's `fields` into a record: only fields the record
- * has empty, that people never edited (`edited`, field names), and that the
- * kind of record can take.
+ * What a source's `fields` would change in a record (#425), by field: those
+ * the record has empty, and those still as the source gave them (`filled`)
+ * that it has changed since. Never what people edited (`edited`, field
+ * names), nor what the kind of record can't take.
  */
-export function fillsFor(kind, record, fields, edited = []) {
+export function suggestionsFor(kind, record, fields, { edited = [], filled = {} } = {}) {
   return Object.fromEntries(
     FILLABLE[kind]
-      .filter((field) => (record[field] == null || record[field] === '') && !edited.includes(field) && fields[field])
+      .filter((field) => {
+        if (edited.includes(field) || isEmpty(fields?.[field]) || fields[field] === record[field]) return false;
+        return isEmpty(record[field]) || record[field] === filled?.[field];
+      })
       .map((field) => [field, fields[field]])
   );
+}
+
+/**
+ * The fields people edited on a record, from its changes (`{ operation,
+ * data, authorId }`): they're theirs. What the bot filled in (#338), or an
+ * admin accepted as the source gave it (#425), isn't.
+ */
+export function editedFields(changes, botId) {
+  const edited = new Set();
+  for (const { operation, data, authorId } of changes) {
+    if (authorId === botId) continue;
+    const compact = data?.v === 2;
+    if (compact && data.source) {
+      for (const field of data.corrected ?? []) edited.add(field);
+      continue;
+    }
+    // An update names what changed (a field emptied on purpose included); a
+    // create, and the old rows (#151), hold the whole record: only what had
+    // a value was entered.
+    const after = compact ? (data.after ?? {}) : (data ?? {});
+    const updated = compact && operation === 'update';
+    for (const [field, value] of Object.entries(after)) if (updated || !isEmpty(value)) edited.add(field);
+  }
+  return [...edited];
 }

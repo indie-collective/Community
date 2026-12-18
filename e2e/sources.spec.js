@@ -1,6 +1,7 @@
-import { and, desc, eq } from 'drizzle-orm';
+import AxeBuilder from '@axe-core/playwright';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 
-import { changes, db, events, games, idFromPath, organizations, people, retryBusy, searchText, sources, venues } from './db.js';
+import { changes, db, events, games, idFromPath, organizations, people, retryBusy, searchText, sources, sourceStops, suggestions, venues } from './db.js';
 import { expect, test, ADMIN, MEMBER, signIn, waitForHydration } from './helpers';
 
 // #338: filling records in from their pages elsewhere. A local stand-in
@@ -125,46 +126,175 @@ test('an event filled in from its page keeps its venue, and the next one finds i
   }
 });
 
-test('the hourly fill writes empty descriptions from websites, as the bot, never over what people did', async ({ page }) => {
-  const id = Date.now() % 100000;
-  const [empty, cleared] = await db
-    .insert(organizations)
-    .values([
-      { name: `Lanterne ${id}`, type: 'studio', site: `${BASE}/studio`, searchText: searchText('x') },
-      { name: `Cleared ${id}`, type: 'studio', site: `${BASE}/studio?cleared`, searchText: searchText('x') },
-    ])
-    .returning();
-  // Someone emptied the second one's description on purpose.
-  await db.insert(changes).values({ operation: 'update', tableName: 'organizations', recordId: cleared.id, data: { v: 2, before: { about: 'Old' }, after: { about: null } } });
+// ---------------------------------------------------------------------------
+// #425: what sources would change is suggested, for an admin to decide.
+
+const ABOUT = 'Lanterne makes cosy games in Nantes.';
+const HANDLE = 'lanterne.bsky.social';
+
+// Studios whose website is the stand-in's studio page, deleted after `run`.
+async function withStudios(names, run) {
+  const stamp = Date.now() % 100000;
+  const made = await retryBusy(() =>
+    db
+      .insert(organizations)
+      .values(names.map((name) => ({ name: `${name} ${stamp}`, type: 'studio', site: `${BASE}/studio?${name}${stamp}`, searchText: searchText('x') })))
+      .returning()
+  );
+  const ids = made.map((org) => org.id);
   try {
-    await signIn(page, ADMIN);
-    await page.goto('/admin/sources');
-    for (const org of [empty, cleared]) {
-      await page.getByLabel('Record').fill(`organization:${org.id}`);
-      await page.getByRole('button', { name: 'Read the stalest now' }).click();
-      await expect(page.getByTestId('sources-result')).toContainText('read 1');
-    }
+    await run(made);
+  } finally {
+    await retryBusy(() => db.delete(sourceStops).where(inArray(sourceStops.recordId, ids)));
+    await retryBusy(() => db.delete(sources).where(inArray(sources.recordId, ids)));
+    await retryBusy(() => db.delete(changes).where(inArray(changes.recordId, ids)));
+    await retryBusy(() => db.delete(organizations).where(inArray(organizations.id, ids)));
+  }
+}
 
-    const [filled] = await retryBusy(() => db.select().from(organizations).where(eq(organizations.id, empty.id)));
-    expect(filled.about).toBe('Lanterne makes cosy games in Nantes.');
-    expect(filled.bskyHandle).toBe('lanterne.bsky.social');
-    const [untouched] = await retryBusy(() => db.select().from(organizations).where(eq(organizations.id, cleared.id)));
-    expect(untouched.about).toBeNull();
+const orgNow = async (id) => (await retryBusy(() => db.select().from(organizations).where(eq(organizations.id, id))))[0];
 
-    // In the change log, by the bot, naming its source.
-    const [bot] = await retryBusy(() => db.select().from(people).where(eq(people.username, 'indieco-bot')));
-    const [change] = await retryBusy(() =>
-      db.select().from(changes).where(and(eq(changes.recordId, empty.id), eq(changes.authorId, bot.id))).orderBy(desc(changes.createdAt))
+// Reads a record's sources now, as the hourly job does.
+async function read(page, org, count = 1) {
+  await page.goto('/admin/sources');
+  await page.getByLabel('Record').fill(`organization:${org.id}`);
+  await page.getByRole('button', { name: 'Read the stalest now' }).click();
+  await expect(page.getByTestId('sources-result')).toContainText(`read ${count}`);
+}
+
+const cardOf = (page, org) => page.getByTestId('suggestion-record').filter({ hasText: org.name });
+
+test('reading a website suggests changes and writes nothing; an admin accepts them', async ({ page }) => {
+  await withStudios(['Empty', 'Cleared'], async ([empty, cleared]) => {
+    // Someone emptied the second one's description on purpose.
+    await retryBusy(() =>
+      db.insert(changes).values({ operation: 'update', tableName: 'organizations', recordId: cleared.id, data: { v: 2, before: { about: 'Old' }, after: { about: null } } })
     );
-    expect(change.data).toMatchObject({ source: 'website', source_url: `${BASE}/studio`, after: { about: 'Lanterne makes cosy games in Nantes.' } });
+    await signIn(page, ADMIN);
+    await read(page, empty);
+    await read(page, cleared);
+    expect(await orgNow(empty.id)).toMatchObject({ about: null, bskyHandle: null });
 
-    // And its page says where it's from.
+    await page.goto('/admin/changes');
+    await page.getByRole('link', { name: /^Suggestions \([1-9]/ }).click();
+    await expect(page).toHaveURL(/\/admin\/suggestions$/);
+    // What someone edited isn't suggested.
+    await expect(cardOf(page, cleared).getByTestId('suggestion-bsky_handle')).toBeVisible();
+    await expect(cardOf(page, cleared).getByTestId('suggestion-about')).toHaveCount(0);
+    const about = cardOf(page, empty).getByTestId('suggestion-about');
+    await expect(about).toContainText('Empty');
+    await expect(about).toContainText(ABOUT);
+
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
+
+    await cardOf(page, empty).getByRole('button', { name: /^Accept all/ }).click();
+    await expect(page.getByTestId('suggestions-result')).toContainText('Accepted 2 changes.');
+    await expect(cardOf(page, empty)).toHaveCount(0);
+    expect(await orgNow(empty.id)).toMatchObject({ about: ABOUT, bskyHandle: HANDLE });
+
+    // In the change log, by the admin, naming its source; its page credits it.
+    const [admin] = await retryBusy(() => db.select().from(people).where(eq(people.email, ADMIN)));
+    const [change] = await retryBusy(() =>
+      db.select().from(changes).where(and(eq(changes.recordId, empty.id), eq(changes.authorId, admin.id))).orderBy(desc(changes.createdAt))
+    );
+    expect(change.data).toMatchObject({ source: 'website', source_url: empty.site, before: { about: null }, after: { about: ABOUT } });
     await page.goto(`/org/${empty.id}`);
     await expect(page.getByTestId('source-credit')).toHaveText(/^Description from its website/);
-  } finally {
-    await retryBusy(() => db.delete(sources).where(eq(sources.recordType, 'organization')));
-    await retryBusy(() => db.delete(changes).where(eq(changes.recordId, cleared.id)));
-    await retryBusy(() => db.delete(organizations).where(eq(organizations.id, empty.id)));
-    await retryBusy(() => db.delete(organizations).where(eq(organizations.id, cleared.id)));
-  }
+
+    // And it can be undone, then isn't suggested again.
+    await page.goto('/admin/changes');
+    await page.getByTestId('change').filter({ hasText: empty.name }).first().getByRole('button', { name: /^Undo/ }).click();
+    await expect(page.getByTestId('moderation-result')).toContainText('Undone.');
+    expect((await orgNow(empty.id)).about).toBeNull();
+    await read(page, empty);
+    await page.goto('/admin/suggestions');
+    await expect(cardOf(page, empty)).toHaveCount(0);
+  });
+});
+
+test('a suggestion can be corrected or rejected, and what changes at the source is suggested', async ({ page }) => {
+  await withStudios(['Decided', 'Filled'], async ([decided, filled]) => {
+    await signIn(page, ADMIN);
+    await read(page, decided);
+    await page.goto('/admin/suggestions');
+    const card = cardOf(page, decided);
+    await card.getByRole('button', { name: /^Reject: Bluesky/ }).click();
+    await expect(page.getByTestId('suggestions-result')).toContainText('Rejected 1 change.');
+    await card.getByRole('button', { name: /^Edit: Description/ }).click();
+    await card.getByRole('textbox', { name: 'After' }).fill('Cosy games, corrected.');
+    await card.getByRole('button', { name: /^Accept: Description/ }).click();
+    await expect(page.getByTestId('suggestions-result')).toContainText('Accepted 1 change.');
+    expect(await orgNow(decided.id)).toMatchObject({ about: 'Cosy games, corrected.', bskyHandle: null });
+    // Neither comes back: one was rejected, the other is the admin's now.
+    await read(page, decided);
+    await page.goto('/admin/suggestions');
+    await expect(card).toHaveCount(0);
+
+    // Filled from its website, which has changed since.
+    await retryBusy(() => db.update(organizations).set({ about: 'Lanterne makes games.', bskyHandle: HANDLE }).where(eq(organizations.id, filled.id)));
+    await retryBusy(() =>
+      db.insert(sources).values({ recordType: 'organization', recordId: filled.id, source: 'website', url: filled.site, filled: { about: 'Lanterne makes games.' } })
+    );
+    await read(page, filled);
+    await page.goto('/admin/suggestions');
+    const about = cardOf(page, filled).getByTestId('suggestion-about');
+    await expect(about).toContainText('Lanterne makes games.');
+    await expect(about.locator('ins').first()).toContainText('cosy');
+
+    // Edited in the meantime: not overwritten without looking again.
+    await retryBusy(() => db.update(organizations).set({ about: 'Edited since.' }).where(eq(organizations.id, filled.id)));
+    await about.getByRole('button', { name: /^Accept/ }).click();
+    await expect(about.getByRole('alert')).toContainText('This changed since it was suggested');
+    await expect(about).toContainText('Edited');
+    expect((await orgNow(filled.id)).about).toBe('Edited since.');
+    await about.getByRole('button', { name: /^Accept/ }).click();
+    await expect(page.getByTestId('suggestions-result')).toContainText('Accepted 1 change.');
+    expect((await orgNow(filled.id)).about).toBe(ABOUT);
+  });
+});
+
+test('an admin stops a record’s updates, starts them again, and changes or removes its source', async ({ page }) => {
+  await withStudios(['Stopped'], async ([org]) => {
+    const card = cardOf(page, org);
+    await signIn(page, ADMIN);
+    await read(page, org);
+    await page.goto('/admin/suggestions');
+    await card.getByRole('button', { name: /^Stop updating/ }).click();
+    await expect(card).toHaveCount(0);
+    const stopped = page.getByTestId('stopped-record').filter({ hasText: org.name });
+    await expect(stopped).toBeVisible();
+    await read(page, org, 0);
+
+    await page.goto('/admin/suggestions');
+    await stopped.getByRole('button', { name: /^Update again/ }).click();
+    await expect(stopped).toHaveCount(0);
+    await read(page, org);
+
+    // Another page instead: read at once; the old one's suggestions go.
+    await page.goto('/admin/suggestions');
+    await card.getByText('Change the source').click();
+    await card.getByLabel(/^New source/).fill('not a link at all');
+    await card.getByRole('button', { name: 'Read this instead' }).click();
+    await expect(card.getByRole('alert')).toContainText("isn't a link");
+    await card.getByLabel(/^New source/).fill(`${BASE}/studio?other`);
+    await card.getByRole('button', { name: 'Read this instead' }).click();
+    await expect(page.getByTestId('suggestions-result')).toContainText('Source changed');
+    await expect(card.getByTestId('suggestion-source')).toContainText('/studio?other');
+    const waiting = () => retryBusy(() => db.select().from(suggestions).where(and(eq(suggestions.recordId, org.id), eq(suggestions.status, 'pending'))));
+    expect((await waiting()).length).toBeGreaterThan(0);
+
+    // Removed: no source left, and its website isn't linked again by itself.
+    await card.getByText('Change the source').click();
+    await card.getByRole('button', { name: 'Remove this source' }).click();
+    await expect(card).toHaveCount(0);
+    expect(await waiting()).toHaveLength(0);
+    await read(page, org, 0);
+  });
+});
+
+test('only admins see the suggestions', async ({ page }) => {
+  await signIn(page, MEMBER);
+  expect((await page.goto('/admin/suggestions')).status()).toBe(404);
+  expect((await page.request.post('/admin/suggestions', { form: { intent: 'stop', record: 'game:x' } })).status()).toBe(404);
 });

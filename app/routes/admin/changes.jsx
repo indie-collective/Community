@@ -15,10 +15,12 @@ import { Form, useActionData, useLoaderData, useNavigation, useSearchParams } fr
 
 import Label from '../../components/Label';
 import Link from '../../components/Link';
+import ModerationTabs from '../../components/ModerationTabs';
 import { PageHeader } from '../../components/Page';
 import PersonLink from '../../components/PersonLink';
 import { changeLogSize, listModerationChanges, undoAllSince, undoChange } from '../../data/changes.server';
 import { setRole } from '../../data/people.server';
+import { countSuggestions } from '../../data/suggestions.server';
 import isAuthenticated from '../../utils/isAuthenticated.server';
 import { formatNumber, metaT, timeAgo, translate, useLanguage, useT } from '../../i18n';
 import { languageOf } from '../../i18n/language';
@@ -36,11 +38,12 @@ export const loader = async ({ request }) => {
   await requireAdmin(request);
   const params = new URL(request.url).searchParams;
   const page = Math.max(1, Number(params.get('page')) || 1);
-  const [found, size] = await Promise.all([
+  const [found, size, waiting] = await Promise.all([
     listModerationChanges({ username: params.get('person') || null, page }),
     changeLogSize(),
+    countSuggestions(),
   ]);
-  return { ...found, page, size };
+  return { ...found, page, size, waiting };
 };
 
 export const action = async ({ request }) => {
@@ -92,7 +95,7 @@ const OPERATIONS = {
 const kb = (bytes, language) => `${formatNumber(language, Math.round((bytes ?? 0) / 1024))} KB`;
 
 const Moderation = () => {
-  const { changes, hasMore, person, page, size } = useLoaderData();
+  const { changes, hasMore, person, page, size, waiting } = useLoaderData();
   const actionData = useActionData();
   const navigation = useNavigation();
   const t = useT();
@@ -115,6 +118,8 @@ const Moderation = () => {
         title={person ? t('moderation.by', { username: person.username }) : t('admin.moderation')}
         description={t('moderation.description')}
       />
+
+      <ModerationTabs value="changes" waiting={waiting} />
 
       {/* #340: how much room the log takes, by format. */}
       <Text fontSize="sm" color="muted" mb={4} data-testid="log-size">
@@ -234,6 +239,11 @@ const Moderation = () => {
                         <Text as="span" fontSize="xs" color="muted">
                           {change.fields.join(', ')}
                         </Text>
+                      )}
+                      {change.source_url && (
+                        <ChakraLink href={change.source_url} target="_blank" rel="noopener noreferrer" fontSize="xs">
+                          {t('moderation.fromSource', { source: change.source_url.replace(/^https?:\/\//, '').slice(0, 40) })}
+                        </ChakraLink>
                       )}
                     </HStack>
                   </Table.Cell>

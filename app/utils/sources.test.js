@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { blueskyFields, detectSource, fillsFor, pageFields, parsePage, steamFields } from './sources';
+import { blueskyFields, detectSource, editedFields, pageFields, parsePage, steamFields, suggestionsFor } from './sources';
 
 describe('detectSource', () => {
   it('knows Steam, itch.io and Bluesky pages from websites', () => {
@@ -106,12 +106,39 @@ it('reads a Bluesky profile', () => {
   });
 });
 
-describe('fillsFor', () => {
-  it('fills only empty fields people never edited, that the record can take', () => {
-    expect(
-      fillsFor('organization', { about: '', site: 'https://mine', bsky_handle: null }, { about: 'From the site', site: 'https://theirs', bsky_handle: 'x.bsky.social', name: 'Other' }, [
-        'bsky_handle',
-      ])
-    ).toEqual({ about: 'From the site' });
+describe('suggestionsFor', () => {
+  const record = { about: '', site: 'https://mine', bsky_handle: null };
+  const fields = { about: 'From the site', site: 'https://theirs', bsky_handle: 'x.bsky.social', name: 'Other' };
+
+  it('suggests only empty fields people never edited, that the record can take', () => {
+    expect(suggestionsFor('organization', record, fields, { edited: ['bsky_handle'] })).toEqual({ about: 'From the site' });
+    expect(suggestionsFor('game', { about: null, site: null }, fields)).toEqual({ about: 'From the site', site: 'https://theirs' });
+  });
+
+  it('suggests what changed at the source, while the record still has what it gave', () => {
+    const filled = { about: 'Old text' };
+    expect(suggestionsFor('organization', { ...record, about: 'Old text' }, { about: 'New text' }, { filled })).toEqual({ about: 'New text' });
+    expect(suggestionsFor('organization', { ...record, about: 'New text' }, { about: 'New text' }, { filled: { about: 'New text' } })).toEqual({});
+    expect(suggestionsFor('organization', { ...record, about: 'Other text' }, { about: 'New text' }, { filled })).toEqual({});
+    expect(suggestionsFor('organization', { ...record, about: 'Old text' }, { about: 'New text' }, { filled, edited: ['about'] })).toEqual({});
+  });
+
+  it('suggests nothing when the source says nothing', () => {
+    expect(suggestionsFor('event', { about: null }, null)).toEqual({});
+  });
+});
+
+describe('editedFields', () => {
+  const update = (after, more = {}) => ({ operation: 'update', authorId: 'someone', data: { v: 2, before: {}, after, ...more } });
+
+  it('takes what people changed, emptied included, and what they entered when adding', () => {
+    expect(editedFields([update({ about: null })], 'bot')).toEqual(['about']);
+    expect(editedFields([{ operation: 'create', authorId: 'someone', data: { v: 2, after: { about: '', site: 'https://a' } } }], 'bot')).toEqual(['site']);
+    expect(editedFields([{ operation: 'update', authorId: null, data: { name: 'Old row', about: null } }], 'bot')).toEqual(['name']);
+  });
+
+  it('leaves out what the bot filled in, and what an admin accepted unless they corrected it', () => {
+    expect(editedFields([{ ...update({ about: 'x' }), authorId: 'bot' }], 'bot')).toEqual([]);
+    expect(editedFields([update({ about: 'x', site: 'y' }, { source: 'website', corrected: ['site'] })], 'bot')).toEqual(['site']);
   });
 });
