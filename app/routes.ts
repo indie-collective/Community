@@ -140,6 +140,7 @@ export default [
   route('admin/missing', 'routes/admin/missing.jsx'),
   route('admin/duplicates', 'routes/admin/duplicates.jsx'),
   route('admin/bluesky', 'routes/admin/bluesky.jsx'),
+  route('admin/event-records', 'routes/admin/event-records.jsx'),
   route('admin/sources', 'routes/admin/sources.jsx'),
   route('admin/duplicates/merge', 'routes/admin/duplicates.merge.jsx'),
   route('admin/tags', 'routes/admin/tags.jsx'),

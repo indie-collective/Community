@@ -237,6 +237,10 @@
       "auth": "admin"
     },
     {
+      "path": "/admin/event-records",
+      "auth": "admin"
+    },
+    {
       "path": "/admin/missing",
       "auth": "admin"
     },

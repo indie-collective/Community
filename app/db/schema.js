@@ -599,6 +599,23 @@ export const sourceStops = sqliteTable(
   (t) => [primaryKey({ columns: [t.recordType, t.recordId] })]
 );
 
+// Our events' AT Protocol records (#429), on the Indie Collective account:
+// the record's key, kept before it's first written, its address and content
+// ID, and the hash of what was published. No foreign key: an event that's
+// gone still has a record to delete.
+export const eventRecords = sqliteTable('event_records', {
+  eventId: text('event_id').primaryKey(),
+  rkey: text('rkey').notNull().unique(),
+  uri: text('uri'),
+  cid: text('cid'),
+  hash: text('hash'),
+  error: text('error'),
+  publishedAt: time('published_at'),
+  createdAt: time('created_at')
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 // Fact-finding missions (#339): which record a member is working on, skipped,
 // completed or flagged, so two people don't get the same one at once and
 // nobody is given again what they skipped.
