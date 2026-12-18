@@ -38,6 +38,9 @@ export default {
     // #338, #425: read records' pages elsewhere, and suggest changes.
     const { refreshSources } = await import('../app/data/sources.server.js');
     ctx.waitUntil(refreshSources({ limit: 10, now }));
+    // #429: our events as AT Protocol records, once an admin starts it.
+    const { syncEventRecords } = await import('../app/data/eventRecords.server.js');
+    ctx.waitUntil(syncEventRecords({ now }));
     // #319: Monday morning's Bluesky summary of the week.
     const { isWeeklySlot } = await import('../app/utils/weeklySummary.js');
     if (isWeeklySlot(now)) {

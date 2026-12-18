@@ -6,6 +6,7 @@ import Bluesky from '../../routes/admin/bluesky';
 import Changes from '../../routes/admin/changes';
 import Duplicates from '../../routes/admin/duplicates';
 import Merge from '../../routes/admin/duplicates.merge';
+import EventRecords from '../../routes/admin/event-records';
 import Flags from '../../routes/admin/flags';
 import Missing from '../../routes/admin/missing';
 import Sources from '../../routes/admin/sources';
@@ -175,3 +176,29 @@ export const BlueskyPage = page(Bluesky, 'admin/bluesky', '/admin/bluesky', {
 });
 
 export const ApiDocsPage = page(ApiDocs, 'api/docs', '/api/docs', { origin: 'https://community.indieco.xyz' });
+
+const eventRecord = (id, name, starts, action, more = {}) => ({
+  event_id: id,
+  name,
+  path: `/event/${id}`,
+  starts_at: `${starts}T17:00:00.000Z`,
+  action,
+  uri: null,
+  error: null,
+  published_at: null,
+  ...more,
+});
+const published = { uri: 'at://did:plc:indieco/community.lexicon.calendar.event/3m5abcdefgh2k', published_at: '2026-11-06T12:17:00.000Z' };
+
+export const EventRecordsPage = page(EventRecords, 'admin/event-records', '/admin/event-records', {
+  configured: true,
+  publishing: true,
+  account_error: null,
+  waiting: 3,
+  records: [
+    eventRecord('e4', 'Lyon Playtest Evening', '2026-11-24', 'update', published),
+    eventRecord('e5', 'Brussels Games Week', '2026-11-26', 'create'),
+    eventRecord('e6', 'Winter Jam', '2026-12-04', 'create', { error: 'com.atproto.repo.putRecord failed: 400 InvalidRequest' }),
+    eventRecord('e1', 'Nantes Game Jam', '2026-11-13', null, published),
+  ],
+});

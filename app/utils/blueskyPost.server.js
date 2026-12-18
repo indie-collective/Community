@@ -1,40 +1,10 @@
 // Announcing new games, events and organisations on Bluesky, from the
-// Indie Collective account (#160), next to the Discord notice. It signs in
-// with an app password (BLUESKY_IDENTIFIER, BLUESKY_APP_PASSWORD), finds
-// the account's server from its handle, and posts a line with a link card.
+// Indie Collective account (#160), next to the Discord notice: a line with a
+// link card (see bluesky/repo.server for the account).
 // Never throws: a failed announcement is only logged.
-import { didResolver, handleResolver } from './bluesky/resolvers.server';
+import { openRepo } from './bluesky/repo.server';
 
 const MAX_GRAPHEMES = 300;
-
-// The account's server (PDS), from its DID document; BLUESKY_SERVICE
-// overrides it (the end-to-end tests' stand-in).
-async function serviceFor(identifier) {
-  if (process.env.BLUESKY_SERVICE) return process.env.BLUESKY_SERVICE;
-  const did = identifier.startsWith('did:')
-    ? identifier
-    : await handleResolver.resolve(identifier);
-  if (!did) throw new Error(`Can't resolve ${identifier}`);
-  const document = await didResolver.resolve(did);
-  const pds = document.service?.find((service) => service.id.endsWith('#atproto_pds'));
-  if (!pds) throw new Error(`No PDS for ${did}`);
-  return pds.serviceEndpoint.replace(/\/+$/, '');
-}
-
-async function xrpc(service, method, body, token) {
-  const response = await fetch(`${service}/xrpc/${method}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token && { Authorization: `Bearer ${token}` }),
-    },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    throw new Error(`${method} failed: ${response.status} ${await response.text()}`);
-  }
-  return response.json();
-}
 
 // Cut to Bluesky's length, by graphemes (what it counts), with an ellipsis.
 function fit(text, max) {
@@ -75,24 +45,10 @@ export function postRecord({ text, url, title, description }, now = new Date()) 
  * configured.
  */
 export async function announceOnBluesky(post) {
-  const identifier = process.env.BLUESKY_IDENTIFIER;
-  const password = process.env.BLUESKY_APP_PASSWORD;
-  if (!identifier || !password) {
-    console.warn('BLUESKY_IDENTIFIER and BLUESKY_APP_PASSWORD are not configured');
-    return;
-  }
   try {
-    const service = await serviceFor(identifier);
-    const session = await xrpc(service, 'com.atproto.server.createSession', {
-      identifier,
-      password,
-    });
-    await xrpc(
-      service,
-      'com.atproto.repo.createRecord',
-      { repo: session.did, collection: 'app.bsky.feed.post', record: postRecord(post) },
-      session.accessJwt
-    );
+    const repo = await openRepo();
+    if (!repo) return;
+    await repo.call('com.atproto.repo.createRecord', { collection: 'app.bsky.feed.post', record: postRecord(post) });
   } catch (error) {
     console.error('Failed to announce on Bluesky', error);
   }
