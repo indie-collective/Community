@@ -2,6 +2,23 @@ import { Outlet, createRoutesStub } from 'react-router';
 
 import { Provider } from '../app/components/ui/provider';
 import { Toaster } from '../app/components/ui/toaster';
+import { TODAY } from '../app/stories/fixtures';
+
+// Stories happen on the fixtures' day, whatever the date: what reads the
+// clock (the events page's "today", "3 days ago") always shows the same. It
+// still ticks, so anything measuring time works.
+const onTodaysDate = () => {
+  const RealDate = globalThis.Date;
+  const offset = RealDate.parse(`${TODAY}T12:00:00.000Z`) - RealDate.now();
+  const now = () => RealDate.now() + offset;
+  globalThis.Date = new Proxy(RealDate, {
+    construct: (target, args) => new target(...(args.length > 0 ? args : [now()])),
+    get: (target, key) => (key === 'now' ? now : Reflect.get(target, key)),
+  });
+  return () => {
+    globalThis.Date = RealDate;
+  };
+};
 
 // Stories render inside the app's Chakra system and colour-mode provider,
 // under a stub data router so Link, Form, useSubmit and useFetcher work.
@@ -56,6 +73,7 @@ const withTheme = (Story, { globals }) => (
 
 /** @type { import('@storybook/react-vite').Preview } */
 const preview = {
+  beforeEach: onTodaysDate,
   decorators: [withRouter, withTheme],
   globalTypes: {
     colorMode: {
