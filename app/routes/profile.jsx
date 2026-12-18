@@ -21,9 +21,11 @@ import Link from '../components/Link';
 import { getProfile } from '../data/people.server';
 import isAuthenticated from '../utils/isAuthenticated.server';
 import { calendarToken } from '../utils/calendarToken.server';
+import { rsvpSettings } from '../data/rsvps.server';
 import { listFollowing } from '../data/notifications.server';
 import FollowButton from '../components/FollowButton';
 import { SubscribeMenu } from '../components/CalendarMenus';
+import RsvpSettings from '../components/RsvpSettings';
 import { useColorMode } from '../components/ui/color-mode';
 import { PageHeader } from '../components/Page';
 import { metaT, translate, useT } from '../i18n';
@@ -38,6 +40,8 @@ export const loader = async ({ request }) => {
     // #343: what they follow, and their notifications as a private feed.
     following: await listFollowing(currentUser.id),
     feedPath: `/my-feed/${await calendarToken(currentUser.id)}`,
+    // #428: their RSVPs on their own account.
+    rsvps: await rsvpSettings(currentUser),
   };
 };
 
@@ -52,7 +56,7 @@ const Profile = () => {
   const [searchParams] = useSearchParams();
   const t = useT();
 
-  const { currentUser, calendarPath, following, feedPath } = useLoaderData();
+  const { currentUser, calendarPath, following, feedPath, rsvps } = useLoaderData();
   const {
     username,
     first_name,
@@ -212,6 +216,8 @@ const Profile = () => {
             <SubscribeMenu label={t('profile.addToCalendar')} calendarPath={calendarPath} />
           </Box>
         </Stack>
+
+        {rsvps && <RsvpSettings {...rsvps} profileHidden={currentUser.profile_hidden} result={searchParams.get('rsvps')} />}
 
         {about && (
           <Box

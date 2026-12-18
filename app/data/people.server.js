@@ -153,6 +153,8 @@ export async function getProfile(id) {
     // #158: whether Bluesky is linked, and as which handle.
     bluesky_linked: Boolean(person.did),
     bsky_handle: person.bsky_handle,
+    // #428: to warn that saved RSVPs show what it hides.
+    profile_hidden: person.profile_hidden,
   });
 }
 

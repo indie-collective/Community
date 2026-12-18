@@ -51,9 +51,12 @@ export default [
   route('logout', 'routes/logout.jsx'),
   route('check-username-availability', 'routes/check-username-availability.jsx'),
   route('auth/bluesky/callback', 'routes/auth/bluesky.callback.jsx'),
+  route('auth/bluesky/rsvps', 'routes/auth/bluesky.rsvps.jsx'),
+  route('oauth/rsvp-client-metadata.json', 'routes/oauth.rsvp-client-metadata.json.js'),
   route('oauth/client-metadata.json', 'routes/oauth.client-metadata.json.js'),
   route('profile', 'routes/profile.jsx'),
   route('profile/edit', 'routes/profile.edit.jsx'),
+  route('profile/rsvps', 'routes/profile.rsvps.jsx'),
   route('profile/bluesky', 'routes/profile.bluesky.jsx'),
   route('people/:username', 'routes/people.$username.jsx'),
   // The interface's language (#344).

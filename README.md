@@ -38,11 +38,23 @@ The first time: create the database and bucket (`npx wrangler d1 create indieco-
 
 People sign in with their Bluesky account (AT Protocol OAuth, #157). Locally the app is a loopback client, which needs no setup, but Bluesky only sends people back to `127.0.0.1`: open the dev server at `http://127.0.0.1:5173`, not `localhost`. It stops if port 5173 is taken, rather than move to another port that Bluesky wouldn't send people back to (it used 5000 until #409, which macOS keeps for AirPlay). In production the client ID is `<BASE_URL>/oauth/client-metadata.json`, which the app publishes. It's the only way to sign in (#159): people who signed up with Discord have their Bluesky account linked by an admin, from `/admin/users`.
 
+## RSVPs on members' own accounts
+
+Behind the `rsvps` feature flag, members can save the events they're going to on their own AT Protocol account (#428). It's a separate OAuth client (`<BASE_URL>/oauth/rsvp-client-metadata.json`) that may only write RSVPs. Their tokens are stored encrypted with `SESSION_SECRET`.
+
+Without a signing key, these connections end after two weeks. Set one before turning the flag on, so that they last:
+
+```sh
+node -e "const k=require('crypto').generateKeyPairSync('ec',{namedCurve:'P-256'}).privateKey.export({format:'jwk'});console.log(JSON.stringify({...k,alg:'ES256',kid:'rsvp-1'}))" | npx wrangler secret put RSVP_OAUTH_KEY
+```
+
+Changing the key later disconnects everyone.
+
 ## Session secret
 
 Session cookies are signed with `SESSION_SECRET`. It is required in production: without it, every request fails. Generate one with `openssl rand -hex 32`.
 
-To rotate it, set `SESSION_SECRET=new,old`: new cookies are signed with the first secret, and cookies signed with the others are still accepted until they expire.
+To rotate it, set `SESSION_SECRET=new,old`: new cookies are signed with the first secret, and cookies signed with the others are still accepted until they expire. Dropping the old secret also disconnects members whose RSVP connection it encrypted and that wasn't renewed since.
 
 ## Database
 

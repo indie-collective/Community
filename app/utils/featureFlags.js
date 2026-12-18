@@ -32,6 +32,13 @@ export const FEATURE_FLAGS = [
       'The public read-only API (/api, /api/v1), its documentation and the widgets other sites embed (/embed), with their links in the footer and on organisations’ pages (#349).',
     default: 'admins',
   },
+  {
+    key: 'rsvps',
+    label: 'RSVPs on members’ own accounts',
+    description:
+      'Members can choose to save the events they’re going to on their own AT Protocol account, for other event apps (#428). Only for events published from “Published events”.',
+    default: 'off',
+  },
 ];
 
 const isState = (state) => FLAG_STATES.some(([value]) => value === state);

@@ -616,6 +616,43 @@ export const eventRecords = sqliteTable('event_records', {
     .$defaultFn(() => new Date()),
 });
 
+// Members who save their RSVPs to their own AT Protocol account (#428), or
+// were asked: 'off' when they'd rather not, 'lost' when access ended. The
+// session (tokens and their key) is encrypted, and only there while connected.
+export const RSVP_STATUSES = ['connected', 'lost', 'off'];
+export const rsvpAccounts = sqliteTable(
+  'rsvp_accounts',
+  {
+    personId: text('person_id')
+      .primaryKey()
+      .references(() => people.id, { onDelete: 'cascade' }),
+    did: text('did'),
+    session: text('session'),
+    status: text('status', { enum: RSVP_STATUSES }).notNull(),
+    // Events joined from then on are saved.
+    since: time('since'),
+    error: text('error'),
+    triedAt: time('tried_at'),
+  },
+  (t) => [check('rsvp_accounts_status', oneOf(t.status, RSVP_STATUSES))]
+);
+
+// Their RSVPs' records: the key, kept before it's first written, and the
+// address once it is. Apart from event_participants, as someone who left
+// still has a record to delete.
+export const rsvpRecords = sqliteTable(
+  'rsvp_records',
+  {
+    personId: text('person_id')
+      .notNull()
+      .references(() => people.id, { onDelete: 'cascade' }),
+    eventId: text('event_id').notNull(),
+    rkey: text('rkey').notNull(),
+    uri: text('uri'),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.eventId] })]
+);
+
 // Fact-finding missions (#339): which record a member is working on, skipped,
 // completed or flagged, so two people don't get the same one at once and
 // nobody is given again what they skipped.

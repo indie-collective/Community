@@ -62,6 +62,8 @@ import Markdown from '../components/Markdown';
 import EventGrid from '../components/EventGrid';
 import { CalendarDate } from '../components/EventCard';
 import JoinEventButton from '../components/JoinEventButton';
+import RsvpNotice from '../components/RsvpNotice';
+import { rsvpNotice } from '../data/rsvps.server';
 import {
   GAME_CREATE,
   LinkPicker,
@@ -105,6 +107,8 @@ export const loader = async ({ request, params }) => {
     following: await isFollowing(currentUser?.id, 'event', id),
     // #338: where some of it came from.
     sources: await listRecordSources('event', id),
+    // #428: for those going.
+    rsvp: event.event_participant.some(({ person }) => person.id === currentUser?.id) ? await rsvpNotice(currentUser) : null,
   };
 
   return data;
@@ -138,7 +142,7 @@ export const meta = ({ data, matches }) => {
 };
 
 const Event = () => {
-  const { event, editions, relatedEvents, currentUser, opportunities, following, sources } = useLoaderData();
+  const { event, editions, relatedEvents, currentUser, opportunities, following, sources, rsvp } = useLoaderData();
   const fetcher = useFetcher();
   const placeholder = usePlaceholder();
   const language = useLanguage();
@@ -215,6 +219,8 @@ const Event = () => {
           timeZone={timeZone}
         />
       </Box>
+
+      {rsvp && isGoing && !isPast && <RsvpNotice notice={rsvp} path={eventPath(event)} />}
 
       <PageHeader
         // What kind of page this is, and where (design pass).
