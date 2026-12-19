@@ -10,6 +10,7 @@ export default {
     router: {
       routes: [
         { path: 'duplicates', loader: () => ({ matches: [] }) },
+        { path: 'previous-edition', loader: () => ({ match: null }) },
         { path: 'search-event', loader: () => [] },
       ],
     },

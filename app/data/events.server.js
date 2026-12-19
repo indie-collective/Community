@@ -24,6 +24,7 @@ import {
   events,
   gameEvents,
   organizationEvents,
+  organizations,
 } from '../db/schema.js';
 import { matchesSearch } from '../db/search.js';
 import computeEvent from '../models/event';
@@ -275,7 +276,7 @@ export async function getEventForEdit(id) {
   const event = shape.event(row);
   const [previous] = row.previousEditionId
     ? await db
-        .select({ id: events.id, name: events.name })
+        .select({ id: events.id, name: events.name, starts_at: events.startsAt, time_zone: events.timeZone })
         .from(events)
         .where(eq(events.id, row.previousEditionId))
     : [];
@@ -376,10 +377,19 @@ export async function createEvent({
   attendance = 'in_person',
   onlineUrl = null,
   previousEditionId = null,
+  // #394: those of the edition before, kept.
+  hostIds = [],
   authorId = null,
 }) {
   const id = crypto.randomUUID();
   const slug = await freeSlug('event', eventSlug(name, startsAt));
+  const hosts =
+    hostIds.length > 0
+      ? await db
+          .select({ id: organizations.id })
+          .from(organizations)
+          .where(and(inArray(organizations.id, hostIds.slice(0, 50)), isNull(organizations.deletedAt)))
+      : [];
   await recordChange({
     operation: 'create',
     kind: 'event',
@@ -406,6 +416,9 @@ export async function createEvent({
       searchText: shape.searchTextOf({ name, about }),
       lastModifiedById: authorId,
     }),
+    ...(hosts.length > 0
+      ? [db.insert(organizationEvents).values(hosts.map((host) => ({ organizationId: host.id, eventId: id })))]
+      : []),
     ],
   });
   return { id, slug };
