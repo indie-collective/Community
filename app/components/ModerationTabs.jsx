@@ -4,15 +4,16 @@ import { useT } from '../i18n';
 import Link from './Link';
 
 /**
- * Between the moderation pages: every change (#309), and what sources
- * suggest (#425), with how many wait. Links that look like tabs, as each is
+ * Between the moderation pages: every change (#309), what sources
+ * suggest (#425) and who claims an organisation (#426), with how many wait. Links that look like tabs, as each is
  * a page of its own.
  */
-const ModerationTabs = ({ value, waiting }) => {
+const ModerationTabs = ({ value, waiting, claims }) => {
   const t = useT();
   const tabs = [
     ['changes', '/admin/changes', t('moderation.tab.changes')],
     ['suggestions', '/admin/suggestions', t('moderation.tab.suggestions', { count: waiting })],
+    ['claims', '/admin/claims', t('moderation.tab.claims', { count: claims })],
   ];
   return (
     <HStack as="nav" aria-label={t('admin.moderation')} gap={1} mb={4} borderBottomWidth="1px" borderColor="rule">

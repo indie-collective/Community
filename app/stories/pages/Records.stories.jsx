@@ -97,6 +97,27 @@ export const OrgPage = {
   play: hasH1('Pixel Moss'),
 };
 
+// #426: verified, seen by the member who represents it.
+export const OrgPageRepresented = {
+  render: () => <Org />,
+  parameters: {
+    router: {
+      path: 'org/:id',
+      url: '/org/s1',
+      loader: () => ({
+        org: { ...org, bsky_handle: 'pixelmoss.example' },
+        currentUser: { ...member, canEdit: true },
+        opportunities: null,
+        following: false,
+        sources: [],
+        verified: true,
+        claim: { status: 'verified', shown: false },
+      }),
+    },
+  },
+  play: hasH1('Pixel Moss'),
+};
+
 const event = {
   ...events[0],
   about: 'Forty-eight hours to make a game around a theme announced on Friday night.',

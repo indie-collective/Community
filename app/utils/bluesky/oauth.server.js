@@ -48,6 +48,19 @@ const memoryStore = () => {
  */
 export const LINK_STATE = 'link';
 
+/**
+ * The OAuth state of a member claiming an organisation (#426): they sign in
+ * with its account, and stay themselves here. It names them, so a callback
+ * made for someone else claims nothing.
+ */
+export const claimState = (organizationId, personId) => `claim:${organizationId}:${personId}`;
+
+/** `{ organizationId, personId }` from a claim's state, or null for another. */
+export function parseClaimState(state) {
+  const [, organizationId, personId] = /^claim:([0-9a-f-]+):([0-9a-f-]+)$/i.exec(state ?? '') ?? [];
+  return organizationId ? { organizationId, personId } : null;
+}
+
 
 /** Whether `origin` is local: then the client is a loopback client. */
 const isLoopback = (origin) =>

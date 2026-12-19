@@ -14,6 +14,7 @@ import {
   notifications,
   opportunities,
   organizations,
+  representatives,
 } from '../db/schema.js';
 import { noticesFor } from '../utils/notifications';
 import { noticeText } from '../utils/noticeText';
@@ -106,6 +107,12 @@ function describe(notice, names) {
   switch (notice.kind) {
     case 'new_org':
       return org && written(`notice.new_org.${org.type}`, { country: org.countryCode, org: org.name }, orgPath(org));
+    // #426: for those who represent it.
+    case 'org_edited':
+    case 'claim_approved':
+    case 'claim_refused':
+    case 'claim_removed':
+      return org && written(`notice.${notice.kind}`, { org: org.name }, orgPath(org));
     case 'org_status':
       return org && written(`notice.org_status.${refs.status}`, { org: org.name }, orgPath(org));
     case 'org_game':
@@ -218,6 +225,21 @@ export async function notifyFollowers(change) {
   );
   return deliver(notices, (notice) => followers.get(`${notice.audience.type}:${notice.audience.id}`) ?? []);
 }
+
+/** Tells an organisation's representatives (#426) that someone edited it. */
+export async function notifyRepresentatives(organizationId, { exceptId = null } = {}) {
+  const rows = await db
+    .select({ personId: representatives.personId })
+    .from(representatives)
+    .where(and(eq(representatives.organizationId, organizationId), eq(representatives.status, 'verified')));
+  const personIds = rows.map((row) => row.personId).filter((id) => id !== exceptId);
+  if (personIds.length === 0) return 0;
+  return deliver([{ kind: 'org_edited', refs: { organization: organizationId } }], () => personIds);
+}
+
+/** Tells a member what an admin decided about their claim (#426): approved, refused or removed. */
+export const notifyClaim = (personId, organizationId, decision) =>
+  deliver([{ kind: `claim_${decision}`, refs: { organization: organizationId } }], () => [personId]);
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;

@@ -233,6 +233,10 @@
       "auth": "admin"
     },
     {
+      "path": "/admin/claims",
+      "auth": "admin"
+    },
+    {
       "path": "/admin/suggestions",
       "auth": "admin"
     },

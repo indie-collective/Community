@@ -47,6 +47,9 @@ export default {
         .catch((error) => console.error('Failed to publish events', error))
         .then(() => syncAllRsvps())
     );
+    // #426: the accounts behind organisations' Bluesky handles.
+    const { lookUpMissingDids } = await import('../app/data/organizationDids.server.js');
+    ctx.waitUntil(lookUpMissingDids());
     // #319: Monday morning's Bluesky summary of the week.
     const { isWeeklySlot } = await import('../app/utils/weeklySummary.js');
     if (isWeeklySlot(now)) {

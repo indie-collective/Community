@@ -134,11 +134,13 @@ export default [
   route('studios', 'routes/studios.jsx'),
   route('publishers', 'routes/publishers.jsx'),
   route('org/:id', 'routes/org.$id.jsx'),
+  route('org/:id/claim', 'routes/org.$id.claim.jsx'),
   route('org/:id/edit', 'routes/org.$id.edit.jsx'),
   route('org/:id/delete', 'routes/org.$id.delete.jsx'),
 
   // Admin
   route('admin/changes', 'routes/admin/changes.jsx'),
+  route('admin/claims', 'routes/admin/claims.jsx'),
   route('admin/suggestions', 'routes/admin/suggestions.jsx'),
   route('admin/missing', 'routes/admin/missing.jsx'),
   route('admin/duplicates', 'routes/admin/duplicates.jsx'),

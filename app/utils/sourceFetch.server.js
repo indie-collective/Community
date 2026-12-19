@@ -9,8 +9,8 @@ const blueskyApi = () => process.env.BLUESKY_API || 'https://public.api.bsky.app
 const USER_AGENT = 'IndieCollectiveBot/1.0 (+https://community.indieco.xyz/about)';
 const MAX_BYTES = 1_500_000;
 
-// A page's text, at most MAX_BYTES of it, within 8 seconds.
-async function fetchText(url, { accept = 'text/html' } = {}) {
+/** A page's text, at most MAX_BYTES of it, within 8 seconds. */
+export async function fetchText(url, { accept = 'text/html' } = {}) {
   const response = await fetch(url, {
     headers: { 'User-Agent': USER_AGENT, Accept: accept },
     redirect: 'follow',

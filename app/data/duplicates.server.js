@@ -17,6 +17,7 @@ import {
   organizationEvents,
   organizations,
   slugAliases,
+  representatives,
 } from '../db/schema.js';
 import { nameKey, siteKey, suspectedPairs } from '../utils/duplicates';
 import { eventPath, eventSlug, gamePath, orgPath, slugify } from '../utils/slug';
@@ -309,6 +310,7 @@ async function moveLinks(kind, keepId, otherId) {
   } else if (kind === 'organization') {
     await move(gameOrganizations, 'organizationId');
     await move(organizationEvents, 'organizationId');
+    await move(representatives, 'organizationId');
   } else {
     await move(gameEvents, 'eventId');
     await move(organizationEvents, 'eventId');
