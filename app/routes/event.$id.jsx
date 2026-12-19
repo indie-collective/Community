@@ -272,6 +272,8 @@ const Event = () => {
                   editLink={`/event/${id}/edit`}
                   onDelete={currentUser.isAdmin ? deleteModal.onOpen : undefined}
                 onReportDuplicate={reportModal.onOpen}
+                  // #394: from the latest edition, which comes first.
+                  nextEditionLink={editions[0]?.id === id ? `/events/create?after=${id}` : undefined}
                 />
               </>
             )}

@@ -245,6 +245,10 @@
       "auth": "admin"
     },
     {
+      "path": "/admin/editions",
+      "auth": "admin"
+    },
+    {
       "path": "/admin/missing",
       "auth": "admin"
     },

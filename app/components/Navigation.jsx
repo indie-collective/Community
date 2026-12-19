@@ -191,6 +191,9 @@ const Navigation = () => {
             <Menu.Item value="item-4" asChild cursor="pointer">
               <Link to="/admin/duplicates">{t('admin.duplicates')}</Link>
             </Menu.Item>
+            <Menu.Item value="item-9" asChild cursor="pointer">
+              <Link to="/admin/editions">{t('admin.editions')}</Link>
+            </Menu.Item>
             <Menu.Item value="item-5" asChild cursor="pointer">
               <Link to="/admin/bluesky">{t('admin.bluesky')}</Link>
             </Menu.Item>

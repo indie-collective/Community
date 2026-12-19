@@ -1,9 +1,10 @@
 import { Box } from '@chakra-ui/react';
-import { redirect, useActionData, useNavigation } from 'react-router';
+import { redirect, useActionData, useLoaderData, useNavigation } from 'react-router';
 import { actionErrorMessage } from '../utils/actionError.server';
 import { addSource } from '../data/sources.server';
 import { useEffect } from 'react';
 
+import { nextEditionOf } from '../data/editions.server';
 import { createEvent } from '../data/events.server';
 import { resolveEventVenue } from '../data/venues.server';
 import isAuthenticated from '../utils/isAuthenticated.server';
@@ -68,6 +69,7 @@ export async function action(args) {
       attendance,
       onlineUrl: webUrl(data.get('online_url')),
       previousEditionId: data.get('previous_edition_id') || null,
+      hostIds: data.getAll('hosts'),
       coverId: data.get('cover'),
       location,
       venueId,
@@ -95,7 +97,10 @@ export async function action(args) {
 }
 
 export const loader = async ({ request }) => {
-  return await isAuthenticated(request, true);
+  await isAuthenticated(request, true);
+  // #394: "Create the next edition", on an event's page.
+  const from = new URL(request.url).searchParams.get('after');
+  return { next: from ? await nextEditionOf(from) : null };
 };
 
 export const meta = ({ matches }) => [
@@ -108,6 +113,7 @@ const CreateEvent = () => {
   const navigation = useNavigation();
   const t = useT();
   const actionData = useActionData();
+  const { next } = useLoaderData();
 
   useEffect(() => {
     if (!actionData?.error) return;
@@ -129,7 +135,9 @@ const CreateEvent = () => {
       <EventForm
         method="POST"
         loading={navigation.state === 'submitting'}
-        defaultData={actionData?.values}
+        // Another event's next edition is another form.
+        key={next?.previous_edition.id}
+        defaultData={actionData?.values ?? next ?? undefined}
       />
     </Box>
   );

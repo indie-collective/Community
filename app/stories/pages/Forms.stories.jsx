@@ -13,6 +13,7 @@ import { PLACES, events, games, member, studios } from '../fixtures';
 const pickers = [
   { path: 'duplicates', loader: () => ({ matches: [] }) },
   { path: 'search-org', loader: () => [] },
+  { path: 'previous-edition', loader: () => ({ match: null }) },
   { path: 'search-event', loader: () => [] },
   { path: 'search-game', loader: () => [] },
 ];
@@ -41,6 +42,17 @@ export const EditOrganisation = page(OrgEdit, 'org/:id/edit', '/org/s1/edit', {
   org: { ...studios[0], about: 'A small studio.', site: '', game_entity: [] },
 });
 export const AddEvent = page(EventsCreate, 'events/create', '/events/create', {});
+// #394: from the edition before.
+export const AddNextEdition = page(EventsCreate, 'events/create', '/events/create?after=e1', {
+  next: {
+    name: 'Nantes Game Jam 2027',
+    location: PLACES.nantes,
+    attendance: 'in_person',
+    site: 'https://nantesgamejam.example',
+    previous_edition: { id: 'e1', name: 'Nantes Game Jam 2026', starts_at: events[0].starts_at, time_zone: 'Europe/Paris' },
+    hosts: [{ id: 'a1', name: 'Indie Collective' }],
+  },
+});
 export const EditEvent = page(EventEdit, 'event/:id/edit', '/event/e1/edit', {
   event: { ...events[0], about: 'A weekend jam.', game_event: [], entity_event: [] },
 });

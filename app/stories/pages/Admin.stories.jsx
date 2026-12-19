@@ -7,6 +7,7 @@ import Changes from '../../routes/admin/changes';
 import Duplicates from '../../routes/admin/duplicates';
 import Merge from '../../routes/admin/duplicates.merge';
 import Claims from '../../routes/admin/claims';
+import Editions from '../../routes/admin/editions';
 import EventRecords from '../../routes/admin/event-records';
 import Flags from '../../routes/admin/flags';
 import Missing from '../../routes/admin/missing';
@@ -225,4 +226,14 @@ export const ClaimsPage = page(Claims, 'admin/claims', '/admin/claims', {
     claim('c3', { status: 'verified', proof: 'domain', decided_at: '2026-11-04T10:00:00.000Z' }),
     claim('c4', { status: 'refused', decided_at: '2026-11-03T10:00:00.000Z', decided_by: 'admin' }),
   ],
+});
+
+const edition = (id, name, starts_at, city) => ({ id, name, path: `/event/${id}`, starts_at, time_zone: 'Europe/Paris', city });
+
+export const EditionsPage = page(Editions, 'admin/editions', '/admin/editions', {
+  editions: [
+    { event: edition('e2', 'Nantes Game Jam 2026', '2026-11-13T17:00:00.000Z', 'Nantes'), previous: edition('e1', 'Nantes Game Jam 2025', '2025-11-14T17:00:00.000Z', 'Nantes'), near: true },
+    { event: edition('e4', 'Playtest Night #8', '2026-10-01T17:00:00.000Z', 'Lyon'), previous: edition('e3', 'Playtest Night #7', '2026-09-03T17:00:00.000Z', 'Rennes'), near: false },
+  ],
+  total: 30,
 });

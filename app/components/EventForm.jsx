@@ -17,6 +17,8 @@ import {
   HStack,
   NativeSelect,
   Text,
+  Checkbox,
+  Fieldset,
 } from '@chakra-ui/react';
 import { LuPencil } from 'react-icons/lu';
 import TileMap from './TileMap';
@@ -113,6 +115,7 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
     attendance: savedAttendance,
     online_url: onlineUrl,
     previous_edition: previousEdition,
+    hosts = [],
   } = defaultData;
   // #347: online events have no place, but a link and a time zone.
   const [attendance, setAttendance] = useState(savedAttendance ?? 'in_person');
@@ -532,11 +535,26 @@ const EventForm = ({ defaultData = {}, loading = false, ...rest }) => {
           <PreviousEditionPicker
             eventId={eventId}
             defaultValue={previousEdition}
+            // #394: found by the name of the one being added.
+            draft={eventId ? null : { name: newEventName, start: watch('start'), city: location?.value?.city }}
           />
           <Field.HelperText>
             {t('eventForm.previousHelp')}
           </Field.HelperText>
         </Field.Root>
+        {/* #394: the edition before's organisers, kept unless unticked. */}
+        {hosts.length > 0 && (
+          <Fieldset.Root gridColumn="1 / 3">
+            <Fieldset.Legend>{t('eventForm.sameHosts')}</Fieldset.Legend>
+            {hosts.map((host) => (
+              <Checkbox.Root key={host.id} name="hosts" value={host.id} defaultChecked>
+                <Checkbox.HiddenInput />
+                <Checkbox.Control />
+                <Checkbox.Label>{host.name}</Checkbox.Label>
+              </Checkbox.Root>
+            ))}
+          </Fieldset.Root>
+        )}
         <Field.Root gridColumn="1 / 3" invalid={errors.about}>
           <Field.Label htmlFor="about">{t('footer.about')}</Field.Label>
           <Textarea

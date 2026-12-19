@@ -86,6 +86,8 @@ export default [
 
   // Search
   route('search', 'routes/search.jsx'),
+  // #394
+  route('previous-edition', 'routes/previous-edition.js'),
   route('search-event', 'routes/search-event.jsx'),
   route('search-game', 'routes/search-game.jsx'),
   route('search-org', 'routes/search-org.jsx'),
@@ -144,6 +146,7 @@ export default [
   route('admin/suggestions', 'routes/admin/suggestions.jsx'),
   route('admin/missing', 'routes/admin/missing.jsx'),
   route('admin/duplicates', 'routes/admin/duplicates.jsx'),
+  route('admin/editions', 'routes/admin/editions.jsx'),
   route('admin/bluesky', 'routes/admin/bluesky.jsx'),
   route('admin/event-records', 'routes/admin/event-records.jsx'),
   route('admin/sources', 'routes/admin/sources.jsx'),
