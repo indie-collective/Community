@@ -25,6 +25,7 @@ import { getOrganization } from '../data/organizations.server';
 import { isVerified, myClaim } from '../data/claims.server';
 import { ClaimDialog, ClaimStatus } from '../components/ClaimOrg';
 import GameCard from '../components/GameCard';
+import BlueskyPosts from '../components/BlueskyPosts';
 import EventGrid from '../components/EventGrid';
 import PlaceMap from '../components/PlaceMap';
 import usePlaceholder from '../hooks/usePlaceholder';
@@ -46,6 +47,7 @@ import { pageMeta, shareImage, summarize } from '../utils/meta';
 import { pinColor } from '../utils/orgTypes';
 import Empty, { EmptyAction } from '../components/Empty';
 import { FaBluesky } from 'react-icons/fa6';
+import { latestPosts } from '../utils/blueskyNews.server';
 import { pageRecordId } from '../utils/pageRecord.server';
 import { orgPath } from '../utils/slug';
 import DialogClose from '../components/DialogClose';
@@ -76,6 +78,8 @@ export const loader = async ({ request, params }) => {
     // #426: kept by its own people, and whether the viewer is one.
     verified: await isVerified(id),
     claim: await myClaim(id, currentUser?.id),
+    // #427: what it posts on Bluesky.
+    posts: await latestPosts(org.bsky_handle),
   };
 };
 
@@ -99,7 +103,7 @@ export const meta = ({ data, matches }) => {
 
 const Org = () => {
   const placeholder = usePlaceholder('square');
-  const { org, currentUser, opportunities, following, sources, verified, claim } = useLoaderData();
+  const { org, currentUser, opportunities, following, sources, verified, claim, posts } = useLoaderData();
   const [searchParams] = useSearchParams();
   const { features } = useRouteLoaderData('root') ?? {};
   const t = useT();
@@ -296,6 +300,7 @@ const Org = () => {
             </Section>
           )
       )}
+      <BlueskyPosts posts={posts} handle={bsky_handle} />
       {events.length > 0 && (
         <Section title={t('org.hostedEvents')} count={events.length} countLabel={t('count.events', { count: events.length })}>
           <EventGrid events={events} />

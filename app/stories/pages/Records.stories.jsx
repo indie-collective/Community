@@ -118,6 +118,30 @@ export const OrgPageRepresented = {
   play: hasH1('Pixel Moss'),
 };
 
+// #427: with its latest Bluesky posts.
+export const OrgPageWithNews = {
+  render: () => <Org />,
+  parameters: {
+    router: {
+      path: 'org/:id',
+      url: '/org/s1',
+      loader: () => ({
+        org: { ...org, bsky_handle: 'pixelmoss.example' },
+        currentUser: null,
+        opportunities: null,
+        following: false,
+        sources: [],
+        posts: [
+          { key: 'p1', url: 'https://bsky.app/profile/pixelmoss.example/post/p1', text: 'Notre démo est disponible !\n\nDites-nous ce que vous en pensez.', lang: 'fr', date: '2026-11-05T10:00:00.000Z', image: { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%237a9'/%3E%3C/svg%3E", alt: 'A garden on the back of a giant', width: 16, height: 9 }, video: false },
+          { key: 'p2', url: 'https://bsky.app/profile/pixelmoss.example/post/p2', text: 'We are in Rennes next week. Come and play!', lang: 'en', date: '2026-11-01T10:00:00.000Z', image: null, video: false },
+          { key: 'p3', url: 'https://bsky.app/profile/pixelmoss.example/post/p3', text: 'A first look at the new level.', lang: null, date: '2026-10-20T10:00:00.000Z', image: null, video: true },
+        ],
+      }),
+    },
+  },
+  play: hasH1('Pixel Moss'),
+};
+
 const event = {
   ...events[0],
   about: 'Forty-eight hours to make a game around a theme announced on Friday night.',

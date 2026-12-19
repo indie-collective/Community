@@ -25,6 +25,20 @@ export async function deleteValue(key) {
   await db.delete(kv).where(eq(kv.key, key));
 }
 
+/**
+ * Takes a key until `expiresAt`, unless it's taken (#427). True for the one
+ * caller who got it, of those asking at once.
+ */
+export async function claimValue(key, { now = new Date(), expiresAt }) {
+  const values = { value: 'taken', expiresAt };
+  const taken = await db
+    .insert(kv)
+    .values({ key, ...values })
+    .onConflictDoUpdate({ target: kv.key, set: values, setWhere: lt(kv.expiresAt, now) })
+    .returning({ key: kv.key });
+  return taken.length > 0;
+}
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
