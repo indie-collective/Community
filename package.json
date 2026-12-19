@@ -48,7 +48,7 @@
     "react-dropzone": "^11.0.1",
     "react-hook-form": "^7.31.3",
     "react-icons": "^5.6.0",
-    "react-router": "^7.18.4",
+    "react-router": "^7.18.8",
     "react-use": "^17.6.0",
     "react-virtualized-auto-sizer": "^1.0.20",
     "react-window": "^1.8.10",
@@ -63,12 +63,12 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
-    "@cloudflare/vite-plugin": "^1.63.1",
+    "@cloudflare/vite-plugin": "^1.72.3",
     "@eslint/js": "^9.29.0",
     "@faker-js/faker": "^10.1.0",
     "@playwright/test": "^1.63.0",
     "@prisma/client": "^4.4.0",
-    "@react-router/dev": "^7.18.4",
+    "@react-router/dev": "^7.18.8",
     "@storybook/addon-vitest": "^10.6.2",
     "@storybook/react-vite": "^10.6.1",
     "@testing-library/react": "^16.3.3",
@@ -85,8 +85,16 @@
     "prettier": "^3.8.3",
     "prisma": "^4.3.1",
     "storybook": "^10.6.2",
-    "vite": "^8.3.5",
+    "vite": "^8.4.4",
     "vitest": "^5.0.2",
-    "wrangler": "^4.149.0"
+    "wrangler": "~4.175.0"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.0"
+    },
+    "@joshwooding/vite-plugin-react-docgen-typescript": {
+      "glob": "^14.0.6"
+    }
   }
 }
