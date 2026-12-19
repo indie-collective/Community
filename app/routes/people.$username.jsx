@@ -1,5 +1,6 @@
 import { Alert, Avatar, Box, HStack, Link as ChakraLink, List, Text } from '@chakra-ui/react';
 import { FaBluesky } from 'react-icons/fa6';
+import { LuBadgeCheck } from 'react-icons/lu';
 import { useLoaderData } from 'react-router';
 
 import AchievementShelf from '../components/AchievementBadge';
@@ -41,7 +42,7 @@ export const meta = ({ data, matches }) => {
 
 const PersonPage = () => {
   const { profile } = useLoaderData();
-  const { username, about, bsky_handle, avatar, since, attending, contributions, own, hidden } = profile;
+  const { username, about, bsky_handle, avatar, since, attending, contributions, own, hidden, represents = [] } = profile;
   const name = fullName(profile);
   const t = useT();
   const language = useLanguage();
@@ -84,6 +85,21 @@ const PersonPage = () => {
               <ChakraLink href={`https://bsky.app/profile/${bsky_handle}`} target="_blank" rel="noopener noreferrer">
                 <FaBluesky />@{bsky_handle}
               </ChakraLink>
+            )}
+            {/* #426 */}
+            {represents.length > 0 && (
+              <HStack gap={1} wrap="wrap" data-testid="represents">
+                <LuBadgeCheck aria-hidden />
+                <Text>{t('claim.represents')}</Text>
+                {represents.map((org, i) => (
+                  <Text as="span" key={org.id}>
+                    <ChakraLink asChild>
+                      <Link to={org.path}>{org.name}</Link>
+                    </ChakraLink>
+                    {i < represents.length - 1 && ','}
+                  </Text>
+                ))}
+              </HStack>
             )}
           </HStack>
         </PageHeader>

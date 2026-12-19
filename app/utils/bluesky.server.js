@@ -18,6 +18,16 @@ export function normalizeBlueskyHandle(value) {
     .replace(/\/+$/, '');
 }
 
+const lookUp = (handle) => fetch(`${api()}/xrpc/com.atproto.identity.resolveHandle?handle=${encodeURIComponent(handle)}`);
+
+/** The DID of the account with a handle (#426), or null when there's none. Throws when Bluesky can't say. */
+export async function resolveBlueskyHandle(handle) {
+  const response = await lookUp(handle);
+  if (response.status === 400) return null;
+  if (!response.ok) throw new Error(`Looking up ${handle} failed: ${response.status}`);
+  return (await response.json()).did ?? null;
+}
+
 /**
  * The normalised handle, or null for an empty field. Throws an Error with a
  * message for the form when it isn't a handle or doesn't resolve.
@@ -27,7 +37,7 @@ export async function checkBlueskyHandle(value) {
   if (!handle) return null;
   if (!HANDLE.test(handle)) throw new Error(`"${String(value).trim()}" isn't a Bluesky handle (like studio.bsky.social).`);
 
-  const response = await fetch(`${api()}/xrpc/com.atproto.identity.resolveHandle?handle=${encodeURIComponent(handle)}`).catch(() => null);
+  const response = await lookUp(handle).catch(() => null);
   if (!response?.ok) throw new Error(`No Bluesky account is called "${handle}".`);
   return handle;
 }

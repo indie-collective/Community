@@ -8,6 +8,7 @@ import getImageLinks from '../utils/imageLinks.server';
 import { eventPath, gamePath, orgPath, venuePath } from '../utils/slug';
 import { withVenues } from './venueLinks.server';
 import * as shape from './shapes.server';
+import { listRepresented } from './claims.server';
 import { memberStats } from './missions.server';
 
 const RECORDS = {
@@ -102,11 +103,13 @@ export async function getPublicProfile(username, { viewerId } = {}) {
   if (!row || row.role === 'restricted') return null;
   const own = viewerId === row.id;
   if (row.profileHidden && !own) return null;
-  const [attending, contributed, stats] = await Promise.all([
+  const [attending, contributed, stats, represents] = await Promise.all([
     attendedEvents(row.id),
     contributions(row.id),
     // #339: points and badges.
     memberStats(row.id),
+    // #426: what they represent, if they show it.
+    listRepresented(row.id),
   ]);
   return {
     username: row.username,
@@ -123,6 +126,7 @@ export async function getPublicProfile(username, { viewerId } = {}) {
     hidden: row.profileHidden,
     own,
     attending,
+    represents,
     contributions: contributed,
     points: stats.points,
     completed: stats.records,

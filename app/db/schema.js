@@ -130,6 +130,10 @@ export const organizations = sqliteTable(
     site: text('site'),
     // #161: e.g. studio.bsky.social.
     bskyHandle: text('bsky_handle'),
+    // #426: the account behind it, and the handle it was looked up for (see
+    // data/organizationDids.server).
+    bskyDid: text('bsky_did'),
+    bskyDidHandle: text('bsky_did_handle'),
     ...location(),
     ...image('logo'),
     searchText: text('search_text').notNull().default(''),
@@ -651,6 +655,42 @@ export const rsvpRecords = sqliteTable(
     uri: text('uri'),
   },
   (t) => [primaryKey({ columns: [t.personId, t.eventId] })]
+);
+
+// Members who say they represent an organisation (#426), and what came of it:
+// rows stay, so admins see who did, and who decided. `did` is the account
+// they signed in with, `proof` what backed it up, `reason` why an admin had
+// to look.
+export const REPRESENTATIVE_STATUSES = ['pending', 'verified', 'refused', 'removed', 'left'];
+export const representatives = sqliteTable(
+  'representatives',
+  {
+    id: id(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    personId: text('person_id')
+      .notNull()
+      .references(() => people.id, { onDelete: 'cascade' }),
+    did: text('did').notNull(),
+    status: text('status', { enum: REPRESENTATIVE_STATUSES }).notNull(),
+    proof: text('proof'),
+    reason: text('reason'),
+    // On their public profile, if they want.
+    shown: integer('shown', { mode: 'boolean' }).notNull().default(false),
+    decidedById: text('decided_by_id').references(() => people.id, { onDelete: 'set null' }),
+    decidedAt: time('decided_at'),
+    createdAt: time('created_at')
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    check('representatives_status', oneOf(t.status, REPRESENTATIVE_STATUSES)),
+    uniqueIndex('representatives_active')
+      .on(t.organizationId, t.personId)
+      .where(sql`status in ('pending', 'verified')`),
+    index('representatives_person').on(t.personId),
+  ]
 );
 
 // Fact-finding missions (#339): which record a member is working on, skipped,

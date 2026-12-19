@@ -28,7 +28,8 @@ import {
   venues,
 } from '../db/schema.js';
 import { inBackground } from '../utils/background.server';
-import { notifyFollowers } from './notifications.server';
+import { notifyFollowers, notifyRepresentatives } from './notifications.server';
+import { organizationDid } from './organizationDids.server';
 import { changedFields, recordedColumns } from '../utils/changeLog';
 import { toOrigin } from '../utils/origin.server';
 import { eventPath, gamePath, orgPath, venuePath } from '../utils/slug';
@@ -192,14 +193,15 @@ async function checkRateLimit(authorId) {
 // ---------------------------------------------------------------------------
 // Noticing (#309): every change goes to the moderators' Discord channel.
 
-function alertModerators(content, { username } = {}) {
+/** Tells the moderators' Discord channel, with a link to `page`. */
+export function alertModerators(content, { username, page = '/admin/changes' } = {}) {
   const webhook = process.env.DISCORD_MODERATION_WEBHOOK;
   if (!webhook) {
     console.warn('DISCORD_MODERATION_WEBHOOK is not configured');
     return;
   }
   const base = toOrigin(process.env.BASE_URL) ?? '';
-  const moderation = `${base}/admin/changes${username ? `?person=${encodeURIComponent(username)}` : ''}`;
+  const moderation = `${base}${page}${username ? `?person=${encodeURIComponent(username)}` : ''}`;
   inBackground(() =>
     fetch(webhook, {
       method: 'POST',
@@ -276,6 +278,16 @@ export async function recordChange({ operation, kind, recordId, authorId = null,
   await announce({ operation, kind, recordId, authorId, fields, undoOf });
   // Followers hear of it after the response (#343).
   inBackground(() => notifyFollowers({ operation, kind, recordId, authorId, ...diff }));
+  // #426: and those who represent it; its new Bluesky account is looked up.
+  if (kind === 'organization' && operation !== 'delete') {
+    if (operation === 'update') inBackground(() => notifyRepresentatives(recordId, { exceptId: authorId }));
+    if (diff.after.bsky_handle) {
+      inBackground(() =>
+        // Otherwise, within the hour.
+        organizationDid(recordId).catch((error) => console.warn(`Looking up a Bluesky account failed: ${error.message}`))
+      );
+    }
+  }
   return { id, fields };
 }
 

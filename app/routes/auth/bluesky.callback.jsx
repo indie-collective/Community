@@ -1,10 +1,12 @@
 import { redirect } from 'react-router';
 
+import { claimOrganization } from '../../data/claims.server';
 import { DID_TAKEN, linkBluesky } from '../../data/people.server';
 import {
   createBlueskyClient,
   identityOf,
   LINK_STATE,
+  parseClaimState,
 } from '../../utils/bluesky/oauth.server';
 import isAuthenticated from '../../utils/isAuthenticated.server';
 import { personForBlueskyIdentity } from '../../utils/bluesky/signIn.server';
@@ -28,6 +30,23 @@ async function link(request, session) {
   }
 }
 
+// Back from Bluesky, signed in there with an organisation's account, to
+// claim it (#426). Only who that is matters: its access ends right away.
+async function claim(request, session, { organizationId, personId }) {
+  const { did } = session;
+  await session.signOut().catch(() => {});
+  const currentUser = await isAuthenticated(request, true);
+  let result = 'failed';
+  if (currentUser.id === personId && currentUser.canEdit) {
+    try {
+      result = await claimOrganization(organizationId, currentUser, did);
+    } catch (error) {
+      console.error('Claiming failed:', error);
+    }
+  }
+  return redirect(`/org/${organizationId}?claim=${result}`);
+}
+
 // Back from Bluesky (#157): find or create the person by DID, sign them in,
 // and return to the page that sent them (kept in the OAuth state); or,
 // for a link, link it.
@@ -39,6 +58,8 @@ export async function loader({ request }) {
       getOrigin(request)
     ).callback(params);
     if (state === LINK_STATE) return await link(request, session);
+    const claiming = parseClaimState(state);
+    if (claiming) return await claim(request, session, claiming);
     prev = safeRedirectPath(state);
     const person = await personForBlueskyIdentity(await identityOf(session));
 
@@ -48,7 +69,11 @@ export async function loader({ request }) {
       headers: { 'Set-Cookie': await commitSession(cookieSession) },
     });
   } catch (error) {
+    if (error instanceof Response) throw error;
     console.error('Bluesky sign-in failed:', error);
+    // Refused on Bluesky, while claiming: they're still signed in here.
+    const claiming = parseClaimState(error?.state);
+    if (claiming) return redirect(`/org/${claiming.organizationId}?claim=failed`);
     const search = new URLSearchParams({
       error: error?.message?.startsWith('An account already uses')
         ? error.message

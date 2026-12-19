@@ -14,14 +14,16 @@ import {
   HStack,
 } from '@chakra-ui/react';
 
-import { LuPlus, LuExternalLink, LuMapPin } from 'react-icons/lu';
+import { LuBadgeCheck, LuPlus, LuExternalLink, LuMapPin } from 'react-icons/lu';
 
-import { useLoaderData, Form, isRouteErrorResponse, useRouteError, useRouteLoaderData } from 'react-router';
+import { useLoaderData, Form, isRouteErrorResponse, useRouteError, useRouteLoaderData, useSearchParams } from 'react-router';
 import Link from '../components/Link';
 import Label from '../components/Label';
 
 import isAuthenticated from '../utils/isAuthenticated.server';
 import { getOrganization } from '../data/organizations.server';
+import { isVerified, myClaim } from '../data/claims.server';
+import { ClaimDialog, ClaimStatus } from '../components/ClaimOrg';
 import GameCard from '../components/GameCard';
 import EventGrid from '../components/EventGrid';
 import PlaceMap from '../components/PlaceMap';
@@ -71,6 +73,9 @@ export const loader = async ({ request, params }) => {
     following: await isFollowing(currentUser?.id, 'organization', id),
     // #338: where some of it came from.
     sources: await listRecordSources('organization', id),
+    // #426: kept by its own people, and whether the viewer is one.
+    verified: await isVerified(id),
+    claim: await myClaim(id, currentUser?.id),
   };
 };
 
@@ -94,7 +99,8 @@ export const meta = ({ data, matches }) => {
 
 const Org = () => {
   const placeholder = usePlaceholder('square');
-  const { org, currentUser, opportunities, following, sources } = useLoaderData();
+  const { org, currentUser, opportunities, following, sources, verified, claim } = useLoaderData();
+  const [searchParams] = useSearchParams();
   const { features } = useRouteLoaderData('root') ?? {};
   const t = useT();
   const countryName = useCountryName();
@@ -102,6 +108,8 @@ const Org = () => {
   const deleteModal = useDisclosure();
   // #346
   const reportModal = useDisclosure();
+  // #426
+  const claimModal = useDisclosure();
 
   const {
     id,
@@ -138,6 +146,7 @@ const Org = () => {
 
   return (
     <Page>
+      {currentUser && <ClaimStatus org={org} claim={claim} verified={verified} result={searchParams.get('claim')} />}
       <Flex gap={{ base: 4, md: 5 }} align="flex-start" mb={{ base: 6, md: 8 }}>
         <Image
           boxSize={{ base: '72px', md: '96px' }}
@@ -178,13 +187,21 @@ const Org = () => {
                 <ActionMenu
                   editLink={`/org/${id}/edit`}
                   onDelete={currentUser.isAdmin ? deleteModal.onOpen : undefined}
-                onReportDuplicate={reportModal.onOpen}
+                  onReportDuplicate={reportModal.onOpen}
+                  onClaim={currentUser.canEdit && !claim ? claimModal.onOpen : undefined}
+                  claimLabel={t(type === 'association' ? 'claim.mine.association' : 'claim.mine.studio')}
                 />
               )}
             </>
           }
         >
           <HStack gap={4} wrap="wrap" fontSize="sm" color="muted">
+            {verified && (
+              <HStack gap={1} color="fg" title={t('claim.verifiedHelp')} data-testid="verified">
+                <LuBadgeCheck aria-hidden />
+                <Text fontWeight="medium">{t('claim.verified')}</Text>
+              </HStack>
+            )}
             {status && status !== 'active' && (
               <Label tone="neutral">{t(`orgStatus.${status}`)}</Label>
             )}
@@ -364,6 +381,7 @@ const Org = () => {
       {features?.api && (games.length > 0 || events.length > 0) && (
         <EmbedCode org={org} hasGames={games.length > 0} hasEvents={events.length > 0} />
       )}
+      {currentUser && <ClaimDialog org={org} isOpen={claimModal.open} onClose={claimModal.onClose} />}
       {currentUser && (
         <ReportDuplicate kind="organization" id={id} isOpen={reportModal.open} onClose={reportModal.onClose} />
       )}

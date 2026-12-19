@@ -8,6 +8,7 @@ import Label from '../../components/Label';
 import Link from '../../components/Link';
 import ModerationTabs from '../../components/ModerationTabs';
 import { PageHeader } from '../../components/Page';
+import { countClaims } from '../../data/claims.server';
 import { listStoppedRecords, removeSource, replaceSource, resumeUpdates, stopUpdates } from '../../data/sources.server';
 import { acceptSuggestions, countSuggestions, listSuggestions, rejectSuggestions } from '../../data/suggestions.server';
 import { metaT, timeAgo, useLanguage, useT } from '../../i18n';
@@ -34,12 +35,13 @@ export const loader = async ({ request }) => {
   const kind = oneOf('kind', KINDS);
   const source = oneOf('source', SOURCES);
   const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
-  const [found, waiting, stopped] = await Promise.all([
+  const [found, waiting, claims, stopped] = await Promise.all([
     listSuggestions({ kind, source, page }),
     countSuggestions(),
+    countClaims(),
     listStoppedRecords(),
   ]);
-  return { ...found, kind, source, page, waiting, stopped };
+  return { ...found, kind, source, page, waiting, claims, stopped };
 };
 
 export const action = async ({ request }) => {
@@ -262,7 +264,7 @@ const Filter = ({ name, value, label, options }) => {
 };
 
 const Suggestions = () => {
-  const { records, hasMore, kind, source, page, waiting, stopped } = useLoaderData();
+  const { records, hasMore, kind, source, page, waiting, claims, stopped } = useLoaderData();
   const result = useActionData();
   const busy = useNavigation().state !== 'idle';
   const [params] = useSearchParams();
@@ -275,7 +277,7 @@ const Suggestions = () => {
   return (
     <Box px={{ base: 4, md: 5 }} pt={{ base: 5, md: 7 }} pb={12}>
       <PageHeader eyebrow={t('admin.menu')} title={t('admin.moderation')} description={t('suggestions.description')} />
-      <ModerationTabs value="suggestions" waiting={waiting} />
+      <ModerationTabs value="suggestions" waiting={waiting} claims={claims} />
 
       <Box role="status">
         {result?.done && (

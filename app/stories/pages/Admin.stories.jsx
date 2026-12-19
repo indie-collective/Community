@@ -6,6 +6,7 @@ import Bluesky from '../../routes/admin/bluesky';
 import Changes from '../../routes/admin/changes';
 import Duplicates from '../../routes/admin/duplicates';
 import Merge from '../../routes/admin/duplicates.merge';
+import Claims from '../../routes/admin/claims';
 import EventRecords from '../../routes/admin/event-records';
 import Flags from '../../routes/admin/flags';
 import Missing from '../../routes/admin/missing';
@@ -200,5 +201,28 @@ export const EventRecordsPage = page(EventRecords, 'admin/event-records', '/admi
     eventRecord('e5', 'Brussels Games Week', '2026-11-26', 'create'),
     eventRecord('e6', 'Winter Jam', '2026-12-04', 'create', { error: 'com.atproto.repo.putRecord failed: 400 InvalidRequest' }),
     eventRecord('e1', 'Nantes Game Jam', '2026-11-13', null, published),
+  ],
+});
+
+const claim = (id, more) => ({
+  id,
+  status: 'pending',
+  reason: null,
+  proof: null,
+  created_at: '2026-11-05T10:00:00.000Z',
+  decided_at: null,
+  decided_by: null,
+  username: 'member',
+  same_account: true,
+  org: { name: 'Pixel Moss', path: '/org/s1', site: 'https://pixelmoss.example', bsky_handle: 'pixelmoss.bsky.social' },
+  ...more,
+});
+
+export const ClaimsPage = page(Claims, 'admin/claims', '/admin/claims', {
+  suggestions: 2,
+  waiting: [claim('c1', { reason: 'recent' }), claim('c2', { reason: 'unbacked', same_account: false, username: 'camille' })],
+  others: [
+    claim('c3', { status: 'verified', proof: 'domain', decided_at: '2026-11-04T10:00:00.000Z' }),
+    claim('c4', { status: 'refused', decided_at: '2026-11-03T10:00:00.000Z', decided_by: 'admin' }),
   ],
 });
